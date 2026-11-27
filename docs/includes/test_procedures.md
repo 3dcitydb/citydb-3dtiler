@@ -7,6 +7,9 @@ This diagram shows the list of test procedures to be carried out in order to per
 ```plantuml source="docs/includes/puml/test_procedures.puml"
 ```
 
+<!--![Test Procedures](puml/test_procedures.png)
+-->
+
 
 ## Previous Tests
 

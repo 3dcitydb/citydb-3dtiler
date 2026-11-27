@@ -4,7 +4,7 @@ header
 <font color=indianred size=12><b>Last Check : 30.06.2026</b></font>
 endheader
 
-!include docs/includes/puml/card-style.puml
+'!include card-style.puml
 
 namespace sqlb <<SQL Blocks>> {
   abstract class AbstractQueryBlock {

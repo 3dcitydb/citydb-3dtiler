@@ -11,6 +11,7 @@ tags:
 
 Following list includes different sources re-used during the development progresses.
 
+- [3DCityDB (v5) Ecosystem](includes/citydb_infra.md) : 3DCityDB and the relevant tools within it's periphery
 - [citydb-3dtiler Functionality Matrix](includes/functionality_matrix.md) : shows the implemented and planned functionality.
 - [Structure of the Advice file (YAML)](includes/yaml_structure.md)
 - [File Structure of the Application](includes/file_structure.md) : shows which functions/classes are stored in which files & folder.

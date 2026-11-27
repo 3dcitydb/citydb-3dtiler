@@ -4,7 +4,7 @@ header
 <font color=red size=10>Last Check : 29.10.2026</font>
 endheader
 
-!include docs/includes/puml/card-style.puml
+'!include card-style.puml
 
 namespace advs <<Advise>> {
   abstract class MutableMapping {
