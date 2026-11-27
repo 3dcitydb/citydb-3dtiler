@@ -48,7 +48,6 @@ theme:
     - content.code.copy
     - content.code.select
 extra_css:
-  - stylesheets/extra.css
   - extra_style.css
 markdown_extensions:
   - admonition
@@ -72,12 +71,17 @@ markdown_extensions:
       clickable_checkbox: true
   - pymdownx.tabbed:
       alternate_style: true
+  - plantuml_markdown:
+      format: svg
 plugins:
   - search
   - awesome-pages
   - tags:
       tags: true
-  - plantuml:
-      puml_url: https://www.plantuml.com/plantuml/
+  - mike:
+      alias_type: redirect
+      canonical_version: latest
+      css_dir: assets/stylesheets
+      javascript_dir: assets/javascripts
 
 

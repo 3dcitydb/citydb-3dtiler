@@ -17,6 +17,8 @@ tags:
 
 `citydb-3dtiler` can generate 3DTiles (v 1.0 and 1.1) by reading features (formerly known as "cityobject"s) from 3DCityDB (v5.x), a database application that can import CityGML 2.0 or 3.0-based datasets. The application's key features are as follows:
 
+GitHub Repository : [github.com/3dcitydb/citydb-3dtiler](https://github.com/3dcitydb/citydb-3dtiler){:target="_blank"}
+
 ## Key features
 
 - creates singular or separate 3DTiles (based on object classes) by reading the features from the 3DCityDBv5.
