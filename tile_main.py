@@ -127,7 +127,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                 attr_join = JoinElement(
                     inner_query_block = qry_blck_pro_shll,
                     range_alias = attr,
-                    condition = attr + ".feature_id = ftr.id AND LOWER("+attr+".pro_name) = '"+ attr +"'"
+                    condition = attr + ".feature_id = ftr.id AND "+attr+".pro_name = "+ attr.replace('"','\'')
                     )
                 attr_slcts.add(attr_slct)
                 attr_joins.add(attr_join)
@@ -155,7 +155,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                 attr_join = JoinElement(
                     inner_query_block = cmb_pro_nstd,
                     range_alias = attr,
-                    condition = attr + ".feature_id = ftr.id AND LOWER("+attr+".pro_name) = '"+ attr +"'"
+                    condition = attr + ".feature_id = ftr.id AND "+attr+".pro_name = "+ attr.replace('"','\'')
                     )
                 attr_slcts.add(attr_slct)
                 attr_joins.add(attr_join)
@@ -179,6 +179,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
         attr_list = list(set(attribute_list))
         # Remove the None values from the list
         attr_list = list(filter(lambda x: x is not None, attr_list))
+
         if len(attr_list) > 0:
             if args.attribute_structure == 'flat':
                 for attr in attr_list:
@@ -191,7 +192,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                     attr_join = JoinElement(
                         inner_query_block = qry_blck_pro_shll,
                         range_alias = attr,
-                        condition = attr + ".feature_id = ftr.id AND LOWER("+attr+".pro_name) = '"+ attr +"'"
+                        condition = attr + ".feature_id = ftr.id AND "+attr+".pro_name = "+ attr.replace('"','\'')
                         )
                     attr_slcts.add(attr_slct)
                     attr_joins.add(attr_join)
@@ -216,7 +217,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                     attr_join = JoinElement(
                         inner_query_block = cmb_pro_nstd,
                         range_alias = attr,
-                        condition = attr + ".feature_id = ftr.id AND LOWER("+attr+".pro_name) = '"+ attr +"'"
+                        condition = attr + ".feature_id = ftr.id AND "+attr+".pro_name = "+ attr.replace('"','\'')
                         )
                     attr_slcts.add(attr_slct)
                     attr_joins.add(attr_join)
@@ -238,7 +239,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     if args.vertical_offset_from_csv == True and args.style_mode == 'property-based':
         # If the style-mode is property-based and the CSV file contains offsets
         krnl_query.select_elements[0].field = f"st_translate(gmdt.geometry, 0, 0, COALESCE(mtr_prp_mtc.vertical_offset,mtr_oc.vertical_offset))"
-        #print(query)
+        
 
     elif args.vertical_offset_from_csv == True and args.style_mode != 'property-based':
         # If the style-mode is different than property-based and the CSV file contains offsets
@@ -311,6 +312,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     if args.filter is not None:
         # print("FILTER : ", args.filter)
         valid_filter = validate_cql2(args.filter)
+        print(valid_filter)
         # print(help(Expr))
         cql2_filter = Expr(valid_filter)
         # print("HAS SPATIAL", has_spatial_operator(args.filter))
@@ -352,6 +354,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     # print(crt_mv)
     run_sql(args, crt_mv, name=f"create_materialized_view (function) for {mv_name}")
     run_sql(args, ind_mv, name=f"index_materialized_view (function) for {mv_name}")
+    print(query)
     generate_tiles(args, mv_name, 'geom', 'material_data', output_path, recommended_mft, attribute_as_string)
 
 def tile(args):
