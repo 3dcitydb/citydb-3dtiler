@@ -10,7 +10,7 @@ from io_tools.folder import create_folder, check_custom_materials
 from io_tools.yaml import read_yaml
 from io_tools.tiles import generate_tiles
 from io_tools.pg_plpgsql import copy_materials, drop_cascade_if_exists
-from io_tools.pg_sql import read_sql_file, append_pro_value
+from io_tools.pg_sql import read_sql_file
 from database.pg_connection import run_sql, get_query_results
 from classes.sql_blocks import *
 from instances.kernel import krnl_query
@@ -19,8 +19,8 @@ from instances.attributes import qry_blck_pro_shll, pro_prnt_selects, qry_blck_p
 from instances.nested_attributes import qry_blck_pro_nstd_shll1, qry_blck_pro_nstd_shll2, qry_blck_pro_nstd_add, cmb_pro_nstd
 from database.pg_connection import create_materialized_view, index_materialized_view, get_query_results, run_sql
 from default_paths import get_base_path, get_shared_folder_path
-from validators.validate_cql2 import validate_cql2, has_spatial_operator, has_geometry_types, fix_geometries, add_crs_to_query
-from validators.validate_sql import validate_sql
+from validators.validate_cql2 import validate_cql2, has_spatial_operator, has_geometry_types, fix_geometries, add_crs_to_query, append_pro_value
+from validators.validate_sql import validate_sql, append_pro_value_for_sql
 
 # Set the default path of the shared folder
 shared_folders_path = os.path.join(os.getcwd(), "shared")
@@ -113,6 +113,8 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
         attribute_as_string = None
     elif args.attributes == 'selected':
         attribute_list = selected_attributes_to_list(args.selected_attributes)
+        attribute_list = ['"'+attr+'"' for attr in attribute_list]
+        # print(attribute_list)
         # Following Queries will be used for the flat structure option
         if args.attribute_structure == 'flat':
             attr_slcts = SelectElements()
@@ -312,11 +314,14 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     if args.filter is not None:
         # print("FILTER : ", args.filter)
         valid_filter = validate_cql2(args.filter)
-        print(valid_filter)
+        # print("VALID FILTER : ", valid_filter)
         # print(help(Expr))
         cql2_filter = Expr(valid_filter)
         # print("HAS SPATIAL", has_spatial_operator(args.filter))
-        print("CQL2 Filter : ", cql2_filter)
+        # print("CQL2 Filter : ", cql2_filter)
+        # print("CQL2_to_SQL : ", cql2_filter.to_sql())
+        # print("Attribute List : ", attribute_list )
+
 
         if has_spatial_operator(valid_filter): 
             edited_query = cql2_filter.to_sql().replace('"gmdt.geometry"', 'gmdt.geometry')
@@ -324,7 +329,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
             # Check the issue on github and remove this part, if it would be fixed.
             if edited_query.find("bbox"):
                 edited_query = edited_query.replace("bbox", "ST_MakeEnvelope")
-            print("edited_query", edited_query)
+            # print("edited_query", edited_query)
             if has_geometry_types(edited_query):
                 advices = read_yaml(get_shared_folder_path(), "advice.yml")
                 crs_code = advices["used_crs_code"]
@@ -333,13 +338,13 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
             # print(edited_query)
         else:
             edited_query = append_pro_value(cql2_filter.to_sql())
-        # print(edited_query)
+        # print("Edited Query : ", edited_query)
         new_cql2 = WhereElement(condition=edited_query)
         krnl_query.where_elements.add(new_cql2)
 
     if args.sql_filter is not None:
         valid_sql = validate_sql(args.sql_filter)
-        edited_query = append_pro_value(valid_sql)
+        edited_query = append_pro_value_for_sql(valid_sql)
         new_sql_filter = WhereElement(condition=edited_query)
         krnl_query.where_elements.add(new_sql_filter)
 
@@ -354,7 +359,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     # print(crt_mv)
     run_sql(args, crt_mv, name=f"create_materialized_view (function) for {mv_name}")
     run_sql(args, ind_mv, name=f"index_materialized_view (function) for {mv_name}")
-    print(query)
+    
     generate_tiles(args, mv_name, 'geom', 'material_data', output_path, recommended_mft, attribute_as_string)
 
 def tile(args):

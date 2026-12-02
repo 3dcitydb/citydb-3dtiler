@@ -20,6 +20,7 @@ def generate_tiles(args, table, geom_column, shaders_column, output_folder=None,
 
     # Check if the attributes argument specified or not:
     if attributes is not None:
+        # Replace the double-quote with none
         attributes = attributes.replace('"','')
         attribute_columns += ',' + attributes
 
