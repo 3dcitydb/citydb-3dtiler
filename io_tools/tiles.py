@@ -16,15 +16,13 @@ def generate_tiles(args, table, geom_column, shaders_column, output_folder=None,
     mypass = os.environ.copy()
     mypass['PGPASSWORD']=args.db_password
     # print(args.style_mode)
-    attribute_columns = 'id,class'
+    attribute_columns = '"id","class"'
 
     # Check if the attributes argument specified or not:
     if attributes is not None:
-        # Replace the double-quote with none
-        attributes = attributes.replace('"','')
         attribute_columns += ',' + attributes
 
-    print(attribute_columns)
+    # print("(i) Attribute Columns : ", attribute_columns)
 
     if args.tiles_version == "1.0":
         implicit_tiling_option = "false"

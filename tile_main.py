@@ -112,14 +112,15 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
         query = QueryBlocks(krnl_query, selected_styling_addition)
         attribute_as_string = None
     elif args.attributes == 'selected':
+        # print("args.selected_atts : ", args.selected_attributes)
         attribute_list = selected_attributes_to_list(args.selected_attributes)
         attribute_list = ['"'+attr+'"' for attr in attribute_list]
-        # print(attribute_list)
         # Following Queries will be used for the flat structure option
         if args.attribute_structure == 'flat':
             attr_slcts = SelectElements()
             attr_joins = JoinElements()
             for attr in attribute_list:
+                # print(attr)
                 attr_slct = SelectElement(
                     field = "pro_value",
                     domain_alias = attr,
@@ -129,7 +130,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                 attr_join = JoinElement(
                     inner_query_block = qry_blck_pro_shll,
                     range_alias = attr,
-                    condition = attr + ".feature_id = ftr.id AND "+attr+".pro_name = "+ attr.replace('"','\'')
+                    condition = attr + ".feature_id = ftr.id AND LOWER("+attr+".pro_name) = "+ attr.replace('"','\'')
                     )
                 attr_slcts.add(attr_slct)
                 attr_joins.add(attr_join)
@@ -142,8 +143,9 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                 join_elements = attr_joins
                 )
             query = QueryBlocks(krnl_query, selected_styling_addition, selected_attribute_addition)
-            attribute_as_string = args.selected_attributes
-            attribute_as_string = attribute_as_string.lower()
+            # print("args.selected_atts : ", args.selected_attributes)
+            attribute_as_string = ",".join(attribute_list)
+            # print("Attribute as String : ", attribute_as_string)
         elif args.attribute_structure == 'nested':
             attr_slcts = SelectElements()
             attr_joins = JoinElements()
@@ -157,7 +159,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                 attr_join = JoinElement(
                     inner_query_block = cmb_pro_nstd,
                     range_alias = attr,
-                    condition = attr + ".feature_id = ftr.id AND "+attr+".pro_name = "+ attr.replace('"','\'')
+                    condition = attr + ".feature_id = ftr.id AND LOWER("+attr+".pro_name) = "+ attr.replace('"','\'')
                     )
                 attr_slcts.add(attr_slct)
                 attr_joins.add(attr_join)
@@ -170,8 +172,8 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                 join_elements = attr_joins
                 )
             query = QueryBlocks(krnl_query, selected_styling_addition, selected_attribute_addition_as_nested)
-            attribute_as_string = args.selected_attributes
-            attribute_as_string = attribute_as_string.lower()
+            attribute_as_string = ",".join(attribute_list)
+            # attribute_as_string = attribute_as_string.lower()
             # print(cmb_pro_nstd)
 
     elif args.attributes == 'all':
@@ -207,7 +209,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                     )
                 query = QueryBlocks(krnl_query, selected_styling_addition, all_attribute_addition)
                 attribute_as_string = ",".join(attr_list)
-                attribute_as_string = attribute_as_string.lower()
+                # attribute_as_string = attribute_as_string.lower()
             elif args.attribute_structure == 'nested':
                 for attr in attr_list:
                     attr_slct = SelectElement(
@@ -232,7 +234,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                     )
                 query = QueryBlocks(krnl_query, selected_styling_addition, all_attribute_addition_as_nested)
                 attribute_as_string = ",".join(attr_list)
-                attribute_as_string = attribute_as_string.lower()
+                # attribute_as_string = attribute_as_string.lower()
         else:
             query = QueryBlocks(krnl_query, selected_styling_addition)
             attribute_as_string = None
@@ -312,17 +314,10 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
         krnl_query.where_elements.add(new_bbox)
 
     if args.filter is not None:
-        # print("FILTER : ", args.filter)
         valid_filter = validate_cql2(args.filter)
-        # print("VALID FILTER : ", valid_filter)
-        # print(help(Expr))
+        # print("Valid Filter : ", valid_filter)
         cql2_filter = Expr(valid_filter)
-        # print("HAS SPATIAL", has_spatial_operator(args.filter))
-        # print("CQL2 Filter : ", cql2_filter)
-        # print("CQL2_to_SQL : ", cql2_filter.to_sql())
-        # print("Attribute List : ", attribute_list )
-
-
+        # print("CQL2 Filter", cql2_filter)
         if has_spatial_operator(valid_filter): 
             edited_query = cql2_filter.to_sql().replace('"gmdt.geometry"', 'gmdt.geometry')
             # This part is added because of a missing feature of CQL' lib.
@@ -337,7 +332,9 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                 edited_query = add_crs_to_query(edited_query, crs_code)
             # print(edited_query)
         else:
+            # print("CQL2 as SQL : ", cql2_filter.to_sql())
             edited_query = append_pro_value(cql2_filter.to_sql())
+            # print("Edited Query : ", edited_query)
         # print("Edited Query : ", edited_query)
         new_cql2 = WhereElement(condition=edited_query)
         krnl_query.where_elements.add(new_cql2)
@@ -352,14 +349,14 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     mv_name = "mv_geometries"
 
     #Test the Query
-    # print("(i) Info : SQL Query : \n", query)
+    print("(i) Info : SQL Query : \n", query)
     
     crt_mv = create_materialized_view(mv_name, str(query))
     ind_mv = index_materialized_view(mv_name, 'geom')
     # print(crt_mv)
     run_sql(args, crt_mv, name=f"create_materialized_view (function) for {mv_name}")
     run_sql(args, ind_mv, name=f"index_materialized_view (function) for {mv_name}")
-    
+    # print("Attribute as String : ", attribute_as_string)
     generate_tiles(args, mv_name, 'geom', 'material_data', output_path, recommended_mft, attribute_as_string)
 
 def tile(args):

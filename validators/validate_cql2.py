@@ -140,15 +140,25 @@ def iter_attributes(value):
         for item in value:
             yield from iter_attributes(item)
 
+# def append_pro_value(expr):
+#     root = parse(expr)
+#     # Find only the first attribute in the AST.
+#     first_attribute = next(iter_attributes(root), None)
+#     # Preserve the old function's behavior: if there is no attribute,return the original expression unchanged.
+#     if first_attribute is None:
+#         return expr
+#     # The parser removes any surrounding double quotes from the attribute name. 
+#     first_attribute.name = f"{first_attribute.name}.pro_value"
+#     return render(root)
+
 def append_pro_value(expr):
     root = parse(expr)
-    # Find only the first attribute in the AST.
-    first_attribute = next(iter_attributes(root), None)
-    # Preserve the old function's behavior: if there is no attribute,return the original expression unchanged.
-    if first_attribute is None:
+    attributes = list(iter_attributes(root))
+    if not attributes:
         return expr
-    # The parser removes any surrounding double quotes from the attribute name. 
-    first_attribute.name = f"{first_attribute.name}.pro_value"
+    for attribute in attributes:
+        if not attribute.name.endswith(".pro_value"):
+            attribute.name = f"{attribute.name}.pro_value"
     return render(root)
 
 def quote_string(value):
@@ -287,7 +297,7 @@ def quote_cql2_values(expr):
     return render(root)
 
 def validate_cql2(value):
-    print("Value : ", value)
+    # print("(i) Value : ", value)
 
     # Check if the geometry referred as ~geom
     if value.find("~geom"):
@@ -299,7 +309,7 @@ def validate_cql2(value):
         raise argparse.ArgumentTypeError(
             f"Invalid CQL2 filter: '{value}'\n"
             "Did you forget to wrap the filter in quotes?\n"
-            "Correct usage: --filter \"bldg_usage = 'residential'\""
+            "Correct usage: --filter \"\\\"bldg_usage\\\" = residential\""
         )
     if has_spatial_operator(value):
         return_val = value

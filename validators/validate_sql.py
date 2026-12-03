@@ -106,7 +106,7 @@ def validate_sql(value):
         raise argparse.ArgumentTypeError(
             f"Invalid SQL filter: '{value}'\n"
             "Did you forget to wrap the filter in quotes?\n"
-            "Correct usage: --sql-filter \"bldg_usage = 'residential'\""
+            "Correct usage: --sql-filter \"\\\"bldg_usage\\\" = residential\""
         )
     if has_unquoted_values(new_value):
         # print("has unquoted values!!!")

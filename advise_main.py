@@ -15,7 +15,8 @@ def advise(args):
     conn = pg_establish(args)
 
     # Replace the breaking characters (space, +, etc) existing in the property names
-    change_incompatible_property_names(args)
+    # IF SOMETHING WNET WRONG COME AND ACTIVATE THIS AGAIN
+    # change_incompatible_property_names(args)
 
     # Take the existing objectclasses in the database instance
     # If --ignore-thematic-surfaces is selected ignore them
