@@ -15,16 +15,6 @@ SQL_COMPARISON_TYPES = (
     exp.LTE,  # <=
 )
 
-# Cancelled former regex-based unquoted value finder
-# def has_unquoted_values(expr: str) -> bool:
-#     pattern = r"\b\w+\b\s*(=|!=|>=|<=|>|<)\s*('[^']*'|[^'\s]+)"
-#     for match in re.finditer(pattern, expr):
-#         value = match.group(2)
-#         # if not properly quoted → it's invalid
-#         if not (value.startswith("'") and value.endswith("'")):
-#             return True
-#     return False
-
 def is_unquoted_number(node) -> bool:
     # Unwrap parentheses and unary signs so that values such as
     # -4, +4, and (4) are also recognized as numeric literals.
@@ -45,22 +35,6 @@ def has_unquoted_values(where_expr: str,dialect: str = "postgres",) -> bool:
         if is_unquoted_number(comparison.right):
             return True
     return False
-
-# Cancelled the former Regex-based value quoter
-# def quote_sql_values(expr: str) -> str:
-#     # (\b\w+\b) : Column name
-#     # (=|!=|>=|<=|>|<) : Comparisons Operators
-#     # ('.*?'|\d+(?:\.\d+)?|\w+) : String, integer or floats
-#     pattern = r"(\b\w+\b)\s*(=|!=|>=|<=|>|<)\s*('.*?'|\d+(?:\.\d+)?|\w+)"
-#     def replacer(match):
-#         field = match.group(1)
-#         op = match.group(2)
-#         value = match.group(3)
-#         # already quoted → leave as-is
-#         if value.startswith("'") and value.endswith("'"):
-#             return match.group(0)
-#         return f"{field} {op} '{value}'"
-#     return re.sub(pattern, replacer, expr)
 
 def unquoted_number_text(node) -> str | None:
     """Return the text of an unquoted numeric literal, if present."""
@@ -97,60 +71,54 @@ def quote_sql_values(where_expr: str,dialect: str = "postgres",) -> str:
     return tree.sql(dialect=dialect)
 
 def validate_sql(value):
-    # Check if the geometry referred as ~geom
-    if value.find("~geom"):
-        new_value = value.replace("~geom", "gmdt.geometry")
-    # Check if it looks like a valid CQL2 expression
-    # If it doesn't contain spaces or operators, it's probably missing quotes
-    if not any(op in value for op in ['=', '>', '<', 'st_intersect', 'st_intersects', '&&', '@', 'st_contains', 'st_dwithin']):
+    # Replace the wildcard "~geom" as gmdt.geometry
+    wildcard_columns = {
+        "~geom": "gmdt.geometry",
+        "~class": "oc.classname",
+        "~namespace": "ns.alias",
+    }
+    new_value = value
+
+    # Replace every existing wildcard in the query in the given order
+    for wildcard, sql_column in wildcard_columns.items():
+        new_value = new_value.replace(wildcard, sql_column)
+
+    operators = [
+        "=",
+        ">",
+        "<",
+        "st_intersect",
+        "st_intersects",
+        "&&",
+        "@",
+        "st_contains",
+        "st_dwithin",
+        "like",
+    ]
+    if not any(op in new_value.lower() for op in operators):
         raise argparse.ArgumentTypeError(
             f"Invalid SQL filter: '{value}'\n"
             "Did you forget to wrap the filter in quotes?\n"
             "Correct usage: --sql-filter \"\\\"bldg_usage\\\" = residential\""
         )
     if has_unquoted_values(new_value):
-        # print("has unquoted values!!!")
-        return_val = quote_sql_values(new_value)
-        print(return_val)
-    else:
-        # print("all values are quoted.")
-        return_val = new_value
+        new_value = quote_sql_values(new_value)
+    # Changes the LHS as "column_name".pro_value
+    return append_pro_value_for_sql(new_value)
 
-    return return_val
 
-# Cancelled former regex-based pro_value adder
-# def append_pro_value_for_sql(expr):
-#     pattern = r"(\b\w+\b)(\s*(?:=|!=|>|<|>=|<=)\s*(?:'[^']*'|\S+))"
-#     return re.sub(
-#         pattern,
-#         lambda m: f"{m.group(1)}.pro_value{m.group(2)}",
-#         expr
-#     )
-
-def append_pro_value_for_sql(
-    where_expr: str,
-    dialect: str = "postgres",
-) -> str:
-    # Replace comparison columns with '<column_name>.pro_value'.
+def append_pro_value_for_sql(where_expr: str, dialect: str = "postgres",) -> str:
     tree = sqlglot.parse_one(where_expr, read=dialect)
-    # Inspect all comparisons, including those nested inside AND/OR.
-    for comparison in list(tree.find_all(*SQL_COMPARISON_TYPES)):
-        column = comparison.left
-        # Only transform a plain column reference on the LHS.
-        # Arithmetic expressions, functions, and literals are left unchanged.
-        if not isinstance(column, exp.Column):
-            continue
+    # Navigate in all of the conditions regardless of the comparison types
+    for column in list(tree.find_all(exp.Column)):
+        # print("(i) COLUMN : ", column)
         if not isinstance(column.this, exp.Identifier):
             continue
-        # Leave already qualified columns such as schema.table.column
-        # unchanged instead of adding another qualification level.
-        if any(
-            column.args.get(key) is not None
-            for key in ("table", "db", "catalog")
-        ):
+        # Do not change the value gmdt.geometry 
+        # Do not add any value, if the value is in the pattern of "table"."column"
+        if column.table:
             continue
-        # Reuse the original identifier as the table qualification.
-        # copy() preserves quoting and Unicode characters.
+        # "bldg_usage" -> "bldg_usage".pro_value
         replacement = exp.Column(
             this=exp.Identifier(
                 this="pro_value",

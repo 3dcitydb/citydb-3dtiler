@@ -15,8 +15,7 @@ def advise(args):
     conn = pg_establish(args)
 
     # Replace the breaking characters (space, +, etc) existing in the property names
-    # IF SOMETHING WNET WRONG COME AND ACTIVATE THIS AGAIN
-    # change_incompatible_property_names(args)
+    change_incompatible_property_names(args)
 
     # Take the existing objectclasses in the database instance
     # If --ignore-thematic-surfaces is selected ignore them
@@ -78,6 +77,7 @@ def advise(args):
             oc_statistics = get_query_results(args, str(recommended_max_features_per_tile), name=qry_name)
             recommended_mft_4_objectclass = oc_statistics[3] # Statistics Order: 0:min, 1:max, 2:avg, 3:mxm_ftr_pr_tl
             
+            # print("(i) Properties : ", result[0][ns][oc]["properties"])
             # Build the dictionary for the objectlass
             oc_new = dict(ObjectClass(oc, recommended_mft = int(recommended_mft_4_objectclass), properties = result[0][ns][oc]["properties"]))
             objectclass_dicts.append(oc_new)

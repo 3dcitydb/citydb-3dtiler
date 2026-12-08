@@ -8,20 +8,19 @@ import argparse
 import sys
 import re
 
-# CANCELLED REGEX FUNCTION
-# def has_unquoted_values(expr):
-#     #pattern = r"\b\w+\b\s*(=|!=|>|<|>=|<=)\s*([^ ]+)"
-#     pattern = r"\b\w+\b\s*(=|!=|>|<|>=|<=)\s*([^ ]+)"
-#     for match in re.finditer(pattern, expr):
-#         value = match.group(2).strip()
-#         # If it doesn't start and end with single quotes, it's unquoted
-#         if not (value.startswith("'") and value.endswith("'")):
-#             return True
+def replace_wildcards(expr):
+    return (
+        expr
+        .replace("~geom", "gmdt.geometry")
+        .replace("~class", "oc.classname")
+        .replace("~namespace", "ns.alias")
+    )
 
-#     return False
+def parse_cql2(expr):
+    return parse(replace_wildcards(expr))
 
 def has_unquoted_values(expr):
-    tree = parse(expr)
+    tree = parse_cql2(expr)
     def inspect(node):
         if not isinstance(node, ast.Node):
             return False
@@ -38,14 +37,8 @@ def has_unquoted_values(expr):
         return False
     return inspect(tree)
 
-# Cancelled former Regex-based Spatial Operator Finder
-# def has_spatial_operator(expr):
-#     pattern = r"(s_overlaps|s_within|s_contains|s_crosses|s_disjoint|s_equals|s_intersects|s_touches)"
-#     if re.match(pattern, expr):
-#         return True
-
 def has_spatial_operator(expr):
-    root = parse(expr)
+    root = parse_cql2(expr)
     def visit(value):
         # This base class covers S_INTERSECTS, S_OVERLAPS, S_WITHIN etc.
         if isinstance(value, ast.SpatialComparisonPredicate):
@@ -63,13 +56,8 @@ def has_spatial_operator(expr):
         return False
     return visit(root)
 
-# Cancelled former regex-based geometry type finder function
-# def has_geometry_types(expr):
-#     pattern = r"\b(point|multipoint|linestring|multilinestring|polygon|multipolygon|geometrycollection)\s*\(([^)]+)\)"
-#     return bool(re.search(pattern, expr, re.IGNORECASE))
-
 def has_geometry_types(expr):
-    root = parse(expr)
+    root = parse_cql2(expr)
     def visit(value):
         # All supported WKT geometry literals are represented by this class
         if isinstance(value, values.Geometry):
@@ -108,24 +96,6 @@ def add_crs_to_query(expr, epsg_code):
     result = re.sub(pattern, add_srid, expr)
     return result
 
-# Cancelled the old Regex-based function
-# def quote_cql2_values(expr):
-#     pattern = r"(\b\w+\b)\s*(=|!=|>|<|>=|<=|is null|is not null|<>|like|between|in|not like|not in)\s*([^'\s][^ ]*)"
-
-#     def replacer(match):
-#         field = match.group(1)
-#         operator = match.group(2)
-#         value = match.group(3)
-
-#         # Skip if already quoted
-#         if value.startswith("'") and value.endswith("'"):
-#             return match.group(0)
-
-#         return f"{field} {operator} '{value}'"
-
-#     # print(f"(i) Info : CQL2 filter changed as : {re.sub(pattern, replacer, expr)}")
-#     return re.sub(pattern, replacer, expr)
-
 def iter_attributes(value):
     # An Attribute node is returned directly. 
     if isinstance(value, ast.Attribute):
@@ -140,19 +110,8 @@ def iter_attributes(value):
         for item in value:
             yield from iter_attributes(item)
 
-# def append_pro_value(expr):
-#     root = parse(expr)
-#     # Find only the first attribute in the AST.
-#     first_attribute = next(iter_attributes(root), None)
-#     # Preserve the old function's behavior: if there is no attribute,return the original expression unchanged.
-#     if first_attribute is None:
-#         return expr
-#     # The parser removes any surrounding double quotes from the attribute name. 
-#     first_attribute.name = f"{first_attribute.name}.pro_value"
-#     return render(root)
-
 def append_pro_value(expr):
-    root = parse(expr)
+    root = parse_cql2(expr)
     attributes = list(iter_attributes(root))
     if not attributes:
         return expr
@@ -293,19 +252,16 @@ def render(value, as_text=False):
 
 
 def quote_cql2_values(expr):
-    root = parse(expr)
+    root = parse_cql2(expr)
     return render(root)
 
 def validate_cql2(value):
     # print("(i) Value : ", value)
-
-    # Check if the geometry referred as ~geom
-    if value.find("~geom"):
-        value = value.replace("~geom", "gmdt.geometry")
+    value = replace_wildcards(value)
 
     # Check if it looks like a valid CQL2 expression
     # If it doesn't contain spaces or operators, it's probably missing quotes
-    if not any(op in value for op in ['=', '>', '<', 's_intersects', 't_intersects', 's_overlaps', '{', 'op']):
+    if not any(op in value for op in ['=', '>', '<', 's_intersects', 't_intersects', 's_overlaps', '{', 'op', 's_within']):
         raise argparse.ArgumentTypeError(
             f"Invalid CQL2 filter: '{value}'\n"
             "Did you forget to wrap the filter in quotes?\n"

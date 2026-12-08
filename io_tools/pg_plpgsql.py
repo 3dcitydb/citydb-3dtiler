@@ -58,8 +58,6 @@ def change_incompatible_property_names(args):
     # Replace the breaking characters (+, space etc.) in the property names
     replace_query = '''
         UPDATE property SET name = replace(name, ' ', '_') WHERE name like '% %';
-        UPDATE property SET name = replace(name, ' ', '_') WHERE name like '% %';
-        UPDATE property SET name = replace(name, '+', '_') WHERE name like '%+%';
         UPDATE property SET name = replace(name, '+', '_') WHERE name like '%+%';
         '''
     mypass['PGPASSWORD']=args.db_password

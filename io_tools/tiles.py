@@ -16,12 +16,16 @@ def generate_tiles(args, table, geom_column, shaders_column, output_folder=None,
     mypass = os.environ.copy()
     mypass['PGPASSWORD']=args.db_password
     # print(args.style_mode)
-    attribute_columns = '"id","class"'
-
+    attribute_columns_list = ["id","class"]
+    print("(i) Attributes : ", attributes)
     # Check if the attributes argument specified or not:
     if attributes is not None:
-        attribute_columns += ',' + attributes
+        attribute_columns_list.extend(attributes)
 
+    attribute_columns = ",".join(attribute_columns_list)
+
+    # Temporary Solution for the quotes in selected attributes:
+    # attribute_columns = attribute_columns.replace('"', '')
     # print("(i) Attribute Columns : ", attribute_columns)
 
     if args.tiles_version == "1.0":
@@ -29,6 +33,7 @@ def generate_tiles(args, table, geom_column, shaders_column, output_folder=None,
     else:
         implicit_tiling_option = "true"
 
+    print("(i) Attribute Columns : ", attribute_columns)
     command = [
         f"{tiler_path}", 
         "--host", f"{args.db_host}", 
@@ -38,7 +43,7 @@ def generate_tiles(args, table, geom_column, shaders_column, output_folder=None,
         "--shaderscolumn", f"{shaders_column}", 
         "--table", f"{table}",
         "--column", f"{geom_column}", 
-        "--attributecolumns", f"{attribute_columns}", 
+        "--attributecolumns", attribute_columns, 
         "--output", f"{output_folder}", 
         "--default_alpha_mode", f"{args.transparency}".upper(), 
         "--max_features_per_tile", f"{max_features_per_tile}",
