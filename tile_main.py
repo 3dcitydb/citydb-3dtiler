@@ -339,7 +339,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
         krnl_query.where_elements.add(new_bbox)
 
     if args.filter is not None:
-        print("args.filter : ", args.filter)
+        # print("args.filter : ", args.filter)
         valid_filter = validate_cql2(args.filter)
         # print("Valid Filter : ", valid_filter)
         cql2_filter = Expr(valid_filter)
@@ -378,7 +378,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     mv_name = "mv_geometries"
 
     #Test the Query
-    print("(i) Info : SQL Query : \n", query)
+    # print("(i) Info : SQL Query : \n", query)
     
     crt_mv = create_materialized_view(mv_name, str(query))
     ind_mv = index_materialized_view(mv_name, 'geom')
