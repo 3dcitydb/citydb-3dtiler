@@ -1,3 +1,5 @@
-cql2==0.5.6
+cql2==0.6.1
 psycopg2-binary==2.9.11
 PyYAML==6.0.3
+pygeofilter==0.4.0
+sqlglot==30.37.0

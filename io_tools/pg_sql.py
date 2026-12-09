@@ -1,4 +1,7 @@
-#External Libraries
+# Externals
+from pygeofilter import ast, values
+from pygeofilter.parsers.cql2_text import parse
+# Internals
 import os
 import re
 
@@ -12,11 +15,15 @@ def read_sql_file(folder, file_name):
     except Error as err:
         print("File reading error:\n {err}")
 
-def append_pro_value(expr):
-    pattern = r"(\b\w+\b)(\s*(?:=|!=|>|<|>=|<=)\s*(?:'[^']*'|\S+))"
+# Canceled old Regex-based function
+# New position is validators.validate_cql2
 
-    return re.sub(
-        pattern,
-        lambda m: f"{m.group(1)}.pro_value{m.group(2)}",
-        expr
-    )
+# def append_pro_value(expr):
+#     pattern = r"(\b\w+\b)(\s*(?:=|!=|>|<|>=|<=)\s*(?:'[^']*'|\S+))"
+
+#     return re.sub(
+#         pattern,
+#         lambda m: f"{m.group(1)}.pro_value{m.group(2)}",
+#         expr
+#     )
+

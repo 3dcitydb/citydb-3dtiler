@@ -28,8 +28,8 @@ FROM
                     ns_4_oc.alias as namespace,
                     oc.classname,
                     CASE
-                        WHEN NULLIF(LOWER(CONCAT(ns2.alias, '_', pro2.name)), '_') IS NULL
-                            THEN NULLIF(LOWER(CONCAT(ns.alias, '_', pro.name)), '_')
+                        WHEN NULLIF(CONCAT(ns2.alias, '_', pro2.name), '_') IS NULL
+                            THEN NULLIF(LOWER(CONCAT(ns.alias, '_', pro.name)), '"_"')
                         ELSE
                             LOWER(CONCAT(ns2.alias, '_', pro2.name, '__', ns.alias, '_', pro.name))
                     END as key

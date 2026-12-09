@@ -53,3 +53,31 @@ def drop_cascade_if_exists(args, table_name):
         print(sent_command.stdout)
     else:
         print(sent_command.stderr)
+
+def change_incompatible_property_names(args):
+    # Replace the breaking characters (+, space etc.) in the property names
+    replace_query = '''
+        UPDATE property SET name = replace(name, ' ', '_') WHERE name like '% %';
+        UPDATE property SET name = replace(name, '+', '_') WHERE name like '%+%';
+        '''
+    mypass['PGPASSWORD']=args.db_password
+    command = [
+        "psql", 
+        "--host", f"{args.db_host}", 
+        "--username", f"{args.db_username}", 
+        "--port", f"{args.db_port}", 
+        "--dbname", f"{args.db_name}", 
+        "--command", f"{replace_query}", 
+        "--variable", "ON_ERROR_STOP=1"
+    ]
+    sent_command = subprocess.run(
+        command, 
+        env=mypass,
+        capture_output=True, 
+        text=True
+        )
+    if sent_command.returncode == 0:
+        print(f"Replacing the breaking characters (space, +, etc) in property.name column failed due to:")
+        print(sent_command.stdout)
+    else:
+        print(sent_command.stderr)
