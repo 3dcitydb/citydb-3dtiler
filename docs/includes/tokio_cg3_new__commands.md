@@ -110,11 +110,26 @@ time python3 citydb-3dtiler.py \
 --db-name citydb-visualizer \
 --db-schema citydb \
 --db-username tester --db-password 123456 \
---filter " \"gen_地区計画\" = '汐留西地区'" \
+--filter " \"gen_地区計画\" = '汐留西地区' AND S_WITHIN(~geom,Buffer(POINT(139.754951 35.668526),0.0005))" \
 tile \
 --attributes selected \
 --selected-attributes con_height__con_value,gen_地区計画 \
-2>&1 | tee shared/log.txt
+2>&1 | tee shared/log009.txt
+```
+
+#### Same for Samplycity
+
+```bash
+time python3 citydb-3dtiler.py \
+--db-host 172.17.0.2 --db-port 5432 \
+--db-name citydb-visualizer \
+--db-schema citydb \
+--db-username tester --db-password 123456 \
+--filter "S_WITHIN(~geom,Buffer(POINT(689818 5333878),1000))" \
+tile \
+--attributes selected \
+--selected-attributes con_height__con_value,bldg_usage \
+2>&1 | tee shared/log009.txt
 ```
 
 ### T010 - Tile with specific attributes & SQL Filter

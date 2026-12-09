@@ -1,5 +1,6 @@
 # Externals
 from pygeofilter import ast, values
+from pygeofilter.cql2 import get_op
 from pygeofilter.parsers.cql2_text import parse
 from pygeoif import shape
 # Internals
@@ -7,6 +8,12 @@ from datetime import date, datetime
 import argparse
 import sys
 import re
+
+DIRECT_SQL_ATTRIBUTES = {
+    "gmdt.geometry",
+    "oc.classname",
+    "ns.alias",
+}
 
 def replace_wildcards(expr):
     return (
@@ -110,13 +117,17 @@ def iter_attributes(value):
         for item in value:
             yield from iter_attributes(item)
 
+
 def append_pro_value(expr):
     root = parse_cql2(expr)
     attributes = list(iter_attributes(root))
     if not attributes:
         return expr
     for attribute in attributes:
-        if not attribute.name.endswith(".pro_value"):
+        if (
+            attribute.name not in DIRECT_SQL_ATTRIBUTES
+            and not attribute.name.endswith(".pro_value")
+        ):
             attribute.name = f"{attribute.name}.pro_value"
     return render(root)
 
@@ -161,6 +172,9 @@ def render_literal(value, as_text=False):
 def render(value, as_text=False):
     # Render an attribute/property reference as a double-quoted identifier.
     if isinstance(value, ast.Attribute):
+        # These are the direct SQL Attributes
+        if value.name in DIRECT_SQL_ATTRIBUTES:
+            return value.name
         pro_value_suffix = ".pro_value"
         # Attributes modified by append_pro_value() represent a qualified
         # SQL-style name: "table_name".pro_value
@@ -203,6 +217,12 @@ def render(value, as_text=False):
             f"{render(value.lhs)} {negation}{like_operator} "
             f"{render(value.pattern, True)}"
         )
+    if isinstance(value, ast.Function):
+        arguments = ", ".join(
+            render(argument)
+            for argument in value.arguments
+        )
+        return f"{value.name}({arguments})"
     # Render spatial, temporal, and array predicates in function form,
     # such as S_INTERSECTS(...), T_AFTER(...), and A_CONTAINS(...).
     if isinstance(
@@ -255,25 +275,63 @@ def quote_cql2_values(expr):
     root = parse_cql2(expr)
     return render(root)
 
-def validate_cql2(value):
-    # print("(i) Value : ", value)
-    value = replace_wildcards(value)
+# def validate_cql2(value):
+#     # print("(i) Value : ", value)
+#     value = replace_wildcards(value)
 
+#     # Check if it looks like a valid CQL2 expression
+#     # If it doesn't contain spaces or operators, it's probably missing quotes
+#     if not any(op in value for op in ['=', '>', '<', 's_intersects', 't_intersects', 's_overlaps', '{', 'op', 's_within']):
+#         raise argparse.ArgumentTypeError(
+#             f"Invalid CQL2 filter: '{value}'\n"
+#             "Did you forget to wrap the filter in quotes?\n"
+#             "Correct usage: --filter \"\\\"bldg_usage\\\" = residential\""
+#         )
+#     if has_spatial_operator(value):
+#         return_val = value
+#         # print("RETURN_VAL", return_val)
+#     else:
+#         if has_unquoted_values(value):
+#             # print("Hola!")
+#             return_val = quote_cql2_values(value)
+#         else:
+#             return_val = value
+#     return return_val
+
+def validate_cql2(value):
+    value = replace_wildcards(value)
     # Check if it looks like a valid CQL2 expression
     # If it doesn't contain spaces or operators, it's probably missing quotes
-    if not any(op in value for op in ['=', '>', '<', 's_intersects', 't_intersects', 's_overlaps', '{', 'op', 's_within']):
+    try:
+        parse_cql2(value)
+    except Exception as exc:
         raise argparse.ArgumentTypeError(
             f"Invalid CQL2 filter: '{value}'\n"
             "Did you forget to wrap the filter in quotes?\n"
-            "Correct usage: --filter \"\\\"bldg_usage\\\" = residential\""
-        )
+            "Correct usage: "
+            "--filter \"\\\"bldg_usage\\\" = residential\""
+        ) from exc
     if has_spatial_operator(value):
         return_val = value
-        # print("RETURN_VAL", return_val)
+    elif has_unquoted_values(value):
+        return_val = quote_cql2_values(value)
     else:
-        if has_unquoted_values(value):
-            # print("Hola!")
-            return_val = quote_cql2_values(value)
-        else:
-            return_val = value
+        return_val = value
     return return_val
+
+def append_pro_value_to_sql(sql, cql2_expr):
+    root = parse_cql2(cql2_expr)
+    # If the column has been used more than one, process it once.
+    attribute_names = {
+        attribute.name
+        for attribute in iter_attributes(root)
+    }
+    for name in attribute_names:
+        if name in DIRECT_SQL_ATTRIBUTES:
+            continue
+        quoted_name = '"' + name.replace('"', '""') + '"'
+        sql = sql.replace(
+            quoted_name,
+            f"{quoted_name}.pro_value",
+        )
+    return sql

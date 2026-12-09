@@ -19,7 +19,7 @@ from instances.attributes import qry_blck_pro_shll, pro_prnt_selects, qry_blck_p
 from instances.nested_attributes import qry_blck_pro_nstd_shll1, qry_blck_pro_nstd_shll2, qry_blck_pro_nstd_add, cmb_pro_nstd
 from database.pg_connection import create_materialized_view, index_materialized_view, get_query_results, run_sql
 from default_paths import get_base_path, get_shared_folder_path
-from validators.validate_cql2 import validate_cql2, has_spatial_operator, has_geometry_types, fix_geometries, add_crs_to_query, append_pro_value
+from validators.validate_cql2 import validate_cql2, has_spatial_operator, has_geometry_types, fix_geometries, add_crs_to_query, append_pro_value, append_pro_value_to_sql
 from validators.validate_sql import validate_sql, append_pro_value_for_sql
 
 # Set the default path of the shared folder
@@ -339,31 +339,35 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
         krnl_query.where_elements.add(new_bbox)
 
     if args.filter is not None:
-        # print("args.filter : ", args.filter)
+        # print("(i) args.filter : ", args.filter)
         valid_filter = validate_cql2(args.filter)
-        # print("Valid Filter : ", valid_filter)
+        print("(i) Valid Filter : ", valid_filter)
         cql2_filter = Expr(valid_filter)
-        # print("CQL2 Filter", cql2_filter)
-        if has_spatial_operator(valid_filter): 
-            edited_query = cql2_filter.to_sql().replace('"gmdt.geometry"', 'gmdt.geometry')
-            # This part is added because of a missing feature of CQL' lib.
-            # Check the issue on github and remove this part, if it would be fixed.
-            if edited_query.find("bbox"):
-                edited_query = edited_query.replace("bbox", "ST_MakeEnvelope")
-            # print("edited_query", edited_query)
+        print("(i) CQL2 Filter : ", cql2_filter)
+        # First generate a SQL for the whole CQL2 expression.
+        edited_query = cql2_filter.to_sql()
+        # Replace the wildcards.
+        edited_query = edited_query.replace('"gmdt.geometry"', "gmdt.geometry")
+        edited_query = edited_query.replace('"oc.classname"', "oc.classname")
+        edited_query = edited_query.replace('"ns.alias"', "ns.alias")
+        # Replace the BUFFER func. which is noıt recognized by CQL2 lib.
+        edited_query = re.sub(r'"Buffer"\s*\(',"st_buffer(",edited_query,flags=re.IGNORECASE)
+
+        if has_spatial_operator(valid_filter):
+            print("(i) Edited Query : ", edited_query)
+            # Replace the BBOX with MakeEnvelope func.
+            if "bbox" in edited_query.lower():
+                edited_query = re.sub(r"\bbbox\b","ST_MakeEnvelope",edited_query,flags=re.IGNORECASE)
+            # Check whether a geometry type exists
             if has_geometry_types(valid_filter):
-                advices = read_yaml(get_shared_folder_path(), "advice.yml")
+                advices = read_yaml(get_shared_folder_path(),"advice.yml")
                 crs_code = advices["used_crs_code"]
-                # print("EDIIIITEEEED: ", edited_query)
-                edited_query = add_crs_to_query(edited_query, crs_code)
-            # print(edited_query)
-        else:
-            # print("CQL2 as SQL : ", cql2_filter.to_sql())
-            edited_query = append_pro_value(cql2_filter.to_sql())
-            # print("Edited Query : ", edited_query)
-        # print("Edited Query : ", edited_query)
-        new_cql2 = WhereElement(condition=edited_query)
-        krnl_query.where_elements.add(new_cql2)
+                edited_query = add_crs_to_query(edited_query,crs_code)
+        # Append the pro_value suffixes to the SQL.
+        edited_query = append_pro_value_to_sql(edited_query,valid_filter)
+        cql2_filter_as_sql = WhereElement(condition=edited_query)
+        print("(i) CQL2 As SQL : ", cql2_filter_as_sql)
+        krnl_query.where_elements.add(cql2_filter_as_sql)
 
     if args.sql_filter is not None:
         valid_sql = validate_sql(args.sql_filter)
@@ -378,7 +382,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     mv_name = "mv_geometries"
 
     #Test the Query
-    # print("(i) Info : SQL Query : \n", query)
+    print("(i) Info : SQL Query : \n", query)
     
     crt_mv = create_materialized_view(mv_name, str(query))
     ind_mv = index_materialized_view(mv_name, 'geom')
