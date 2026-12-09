@@ -1,4 +1,4 @@
-# Tokio Takeshiba Dataset - Test Procedure - Sample Commands
+# Tokio Takeshiba Dataset - Test Procedure (2)- Sample Commands
 
 ## Taking Advise (Inspecting Dataset)
 
@@ -10,7 +10,7 @@ time python3 citydb-3dtiler.py \
 --db-name citydb-visualizer \
 --db-schema citydb \
 --db-username tester --db-password 123456 \
-advise 2>&1 | tee shared/log.txt
+advise 2>&1 | tee shared/log_t001.txt
 ```
 
 ### T002 - Advise wo thematic surfaces
@@ -22,7 +22,8 @@ python3 citydb-3dtiler.py \
 --db-schema citydb \
 --db-username tester --db-password 123456 \
 --ignore-thematic-surfaces \
-advise
+advise \
+2>&1 | tee shared/log_t002.txt
 ```
 
 ## Tiling with Filter Options
@@ -35,7 +36,8 @@ time python3 citydb-3dtiler.py \
 --db-name citydb-visualizer \
 --db-schema citydb \
 --db-username tester --db-password 123456 \
-tile 2>&1 | tee shared/log.txt
+tile \
+2>&1 | tee shared/log_t003.txt
 ```
 
 ### T004 - Tile wo thematic surfaces
@@ -47,7 +49,8 @@ time python3 citydb-3dtiler.py \
 --db-schema citydb \
 --db-username tester --db-password 123456 \
 --ignore-thematic-surfaces \
-tile 2>&1 | tee shared/log.txt
+tile \
+2>&1 | tee shared/log_t004.txt
 ```
 
 ### T005 - Tile only specific buildings
@@ -60,7 +63,8 @@ time python3 citydb-3dtiler.py \
 --db-username tester --db-password 123456 \
 --id bldg_97287e3a-7844-4b71-b95f-840f8bdf224e,bldg_3fad10e5-8d5c-46b0-83c1-7d23afc798de,bldg_02fcca4c-df92-40b0-9895-9046578e3f1c,bldg_bc1eb1f9-0246-4335-9736-c7888b0f8c85 \
 --type-name Building \
-tile 2>&1 | tee shared/log.txt
+tile \
+2>&1 | tee shared/log_t005.txt
 ```
 
 ### T006 - Tile only 10K objects after the first 3K
@@ -110,27 +114,13 @@ time python3 citydb-3dtiler.py \
 --db-name citydb-visualizer \
 --db-schema citydb \
 --db-username tester --db-password 123456 \
---filter " \"gen_地区計画\" = '汐留西地区' AND S_WITHIN(~geom,Buffer(POINT(139.754951 35.668526),0.0005))" \
+--filter " \"gen_地区計画\" = '汐留西地区' AND S_WITHIN(~geom,Buffer(POINT(139.754951 35.668526),0.008))" \
 tile \
 --attributes selected \
 --selected-attributes con_height__con_value,gen_地区計画 \
 2>&1 | tee shared/log009.txt
 ```
 
-#### Same for Samplycity
-
-```bash
-time python3 citydb-3dtiler.py \
---db-host 172.17.0.2 --db-port 5432 \
---db-name citydb-visualizer \
---db-schema citydb \
---db-username tester --db-password 123456 \
---filter "S_WITHIN(~geom,Buffer(POINT(689818 5333878),1000))" \
-tile \
---attributes selected \
---selected-attributes con_height__con_value,bldg_usage \
-2>&1 | tee shared/log009.txt
-```
 
 ### T010 - Tile with specific attributes & SQL Filter
 
@@ -144,7 +134,7 @@ time python3 citydb-3dtiler.py \
 tile \
 --attributes selected \
 --selected-attributes con_height__con_value,gen_地区計画,bldg_usage \
-2>&1 | tee shared/log.txt
+2>&1 | tee shared/log010.txt
 ```
 
 

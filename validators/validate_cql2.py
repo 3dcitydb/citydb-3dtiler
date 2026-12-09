@@ -275,29 +275,6 @@ def quote_cql2_values(expr):
     root = parse_cql2(expr)
     return render(root)
 
-# def validate_cql2(value):
-#     # print("(i) Value : ", value)
-#     value = replace_wildcards(value)
-
-#     # Check if it looks like a valid CQL2 expression
-#     # If it doesn't contain spaces or operators, it's probably missing quotes
-#     if not any(op in value for op in ['=', '>', '<', 's_intersects', 't_intersects', 's_overlaps', '{', 'op', 's_within']):
-#         raise argparse.ArgumentTypeError(
-#             f"Invalid CQL2 filter: '{value}'\n"
-#             "Did you forget to wrap the filter in quotes?\n"
-#             "Correct usage: --filter \"\\\"bldg_usage\\\" = residential\""
-#         )
-#     if has_spatial_operator(value):
-#         return_val = value
-#         # print("RETURN_VAL", return_val)
-#     else:
-#         if has_unquoted_values(value):
-#             # print("Hola!")
-#             return_val = quote_cql2_values(value)
-#         else:
-#             return_val = value
-#     return return_val
-
 def validate_cql2(value):
     value = replace_wildcards(value)
     # Check if it looks like a valid CQL2 expression

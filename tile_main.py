@@ -341,9 +341,9 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     if args.filter is not None:
         # print("(i) args.filter : ", args.filter)
         valid_filter = validate_cql2(args.filter)
-        print("(i) Valid Filter : ", valid_filter)
+        # print("(i) Valid Filter : ", valid_filter)
         cql2_filter = Expr(valid_filter)
-        print("(i) CQL2 Filter : ", cql2_filter)
+        # print("(i) CQL2 Filter : ", cql2_filter)
         # First generate a SQL for the whole CQL2 expression.
         edited_query = cql2_filter.to_sql()
         # Replace the wildcards.
@@ -354,7 +354,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
         edited_query = re.sub(r'"Buffer"\s*\(',"st_buffer(",edited_query,flags=re.IGNORECASE)
 
         if has_spatial_operator(valid_filter):
-            print("(i) Edited Query : ", edited_query)
+            # print("(i) Edited Query : ", edited_query)
             # Replace the BBOX with MakeEnvelope func.
             if "bbox" in edited_query.lower():
                 edited_query = re.sub(r"\bbbox\b","ST_MakeEnvelope",edited_query,flags=re.IGNORECASE)
@@ -366,16 +366,16 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
         # Append the pro_value suffixes to the SQL.
         edited_query = append_pro_value_to_sql(edited_query,valid_filter)
         cql2_filter_as_sql = WhereElement(condition=edited_query)
-        print("(i) CQL2 As SQL : ", cql2_filter_as_sql)
+        # print("(i) CQL2 As SQL : ", cql2_filter_as_sql)
         krnl_query.where_elements.add(cql2_filter_as_sql)
 
     if args.sql_filter is not None:
         valid_sql = validate_sql(args.sql_filter)
-        print("(i) Valid SQL : ", valid_sql)
+        # print("(i) Valid SQL : ", valid_sql)
         edited_query = append_pro_value_for_sql(valid_sql)
         new_sql_filter = WhereElement(condition=edited_query)
-        print("(i) Kernel Query Where Elements : ", krnl_query.where_elements)
-        print("(i) New SQL Filter : ", new_sql_filter)
+        # print("(i) Kernel Query Where Elements : ", krnl_query.where_elements)
+        # print("(i) New SQL Filter : ", new_sql_filter)
         krnl_query.where_elements.add(new_sql_filter)
 
     # Set the name of materialized view that would be used for tiling
@@ -388,6 +388,9 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     ind_mv = index_materialized_view(mv_name, 'geom')
     # print(crt_mv)
     run_sql(args, crt_mv, name=f"create_materialized_view (function) for {mv_name}")
+    # ADD A TOTAL FEATURE COUNT CONTROLLER HERE
+    
+    # ADD A TOTAL FEATURE COUNT CONTROLLER HERE
     run_sql(args, ind_mv, name=f"index_materialized_view (function) for {mv_name}")
     # print("Attribute as String : ", attribute_as_string)
     # generate_tiles(args, mv_name, 'geom', 'material_data', output_path, recommended_mft, attribute_as_string)
