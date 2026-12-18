@@ -20,7 +20,7 @@ RUN apt-get update && \
 
 # Donwload and unzip pg23dm version 2.25.0
 
-RUN wget --directory-prefix /home/tester/downloads --quiet https://github.com/Geodan/pg2b3dm/releases/download/v2.26.0/pg2b3dm-linux-x64.zip
+RUN wget --directory-prefix /home/tester/downloads --quiet https://github.com/Geodan/pg2b3dm/releases/download/v2.28.0/pg2b3dm-linux-x64.zip
 
 RUN unzip -d /home/tester/citydb-3dtiler/tiler_app /home/tester/downloads/pg2b3dm-linux-x64.zip
 
@@ -29,9 +29,7 @@ RUN rm /home/tester/downloads/pg2b3dm-linux-x64.zip
 ENV PIP_ROOT_USER_ACTION=ignore
 
 RUN pip install --upgrade pip
-RUN pip install --force-reinstall -v "psycopg2-binary==2.9.11"
-RUN pip install --force-reinstall -v "PyYAML==6.0.3"
-RUN pip install --force-reinstall -v "cql2==0.6.0"
+RUN pip install --force-reinstall -r requirements.txt
 
 ENTRYPOINT ["python3", "./citydb-3dtiler.py"]
 CMD ["--help", "advise", "tile"]
