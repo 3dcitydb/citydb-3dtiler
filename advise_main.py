@@ -4,7 +4,7 @@ import os, sys
 # Internal Libraries
 from io_tools.pg_sql import read_sql_file
 from io_tools.yaml import write_yaml
-from io_tools.pg_plpgsql import change_incompatible_property_names
+from io_tools.pg_plpgsql import check_incompatible_characters
 from database.pg_connection import pg_establish, get_query_results
 from classes.advisement import Advice, ObjectClass, ObjectClassRecommendations, Namespace
 from default_paths import get_base_path, get_shared_folder_path
@@ -14,8 +14,12 @@ def advise(args):
     # Establish the Connection with PostgreSQL
     conn = pg_establish(args)
 
+    # CANCELLED due to the NEVER-CHANGE-THE-ORIGIN Rule.
     # Replace the breaking characters (space, +, etc) existing in the property names
-    change_incompatible_property_names(args)
+    #change_incompatible_property_names(args)
+
+    # Checks for incompatible characters (space,half-space, plus) in the property names.
+    check_incompatible_characters(args)
 
     # Take the existing objectclasses in the database instance
     # If --ignore-thematic-surfaces is selected ignore them
