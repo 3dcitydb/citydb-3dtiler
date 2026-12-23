@@ -15,21 +15,22 @@ from database.pg_connection import run_sql, get_query_results
 from classes.sql_blocks import *
 from instances.kernel import krnl_query
 from instances.material import *
-from instances.attributes import qry_blck_pro_shll, pro_prnt_selects, qry_blck_pro_prnt # QueryBlock of the Shell query of Joins
-from instances.nested_attributes import qry_blck_pro_nstd_shll1, qry_blck_pro_nstd_shll2, qry_blck_pro_nstd_add, cmb_pro_nstd
+from instances.attributes import qry_blck_pro_shll_text, qry_blck_pro_shll_num, qry_blck_pro_shll_date, pro_prnt_selects, qry_blck_pro_prnt # QueryBlock of the Shell query of Joins
+from instances.nested_attributes import qry_blck_pro_nstd_shll1, qry_blck_pro_nstd_shll2, qry_blck_pro_nstd_add, cmb_pro_nstd_text, cmb_pro_nstd_num, cmb_pro_nstd_date
 from database.pg_connection import create_materialized_view, index_materialized_view, get_query_results, run_sql
 from default_paths import get_base_path, get_shared_folder_path
 from validators.validate_cql2 import validate_cql2, has_spatial_operator, has_geometry_types, fix_geometries, add_crs_to_query, append_pro_value, append_pro_value_to_sql
 from validators.validate_sql import validate_sql, append_pro_value_for_sql
 
-# Set the default path of the shared folder
-shared_folders_path = os.path.join(os.getcwd(), "shared")
-
 def selected_attributes_to_list(selected_attributes):
     attributes_list = selected_attributes.split(",")
     return attributes_list
 
-def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attribute_list = None):
+def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attributes_dict = None):
+    # Set the default path of the shared folder
+    shared_folders_path = os.path.join(os.getcwd(), "shared")
+    # Read the advice file
+    advice = read_yaml(get_shared_folder_path(), "advice.yml")
     # print("-o-o-o-o-o>>", attribute_list)
     # Drop the materials table if it is existing in DB
     drop_cascade_if_exists(args, "_materials_for_features")
@@ -191,29 +192,62 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     elif args.attributes == 'all':
         attr_slcts = SelectElements()
         attr_joins = JoinElements()
+        print("Attribute_List : ", attributes_dict)
         # Remove the redundant values (such as core_name) from the list:
-        attr_list = list(set(attribute_list))
+        # attr_list = list(set(attribute_list))
+        # print("attr_list : ", attr_list)
         # Remove the None values from the list
-        attr_list = list(filter(lambda x: x is not None, attr_list))
+        # attr_list = list(filter(lambda x: x is not None, attr_list))
 
-        if len(attr_list) > 0:
+        if len(attributes_dict) > 0:
             if args.attribute_structure == 'flat':
-                for attr in attr_list:
+                for attr in attributes_dict:
+                    # print("Attribute : ", attr)
+                    # print(ADVICE)
+                    # datatype = ADVICE["namespaces"].get(attr)
+                    # print("Datatype : ", datatype)
+                    # Encapsulate the attribute name to let UTF8 characters.
+                    # print("(i) Attr : ", attr, attributes_dict[attr])
                     if attr.find('"') != -1:
-                        pass
+                        attr_quo = attr
                     else:
-                        attr = '"'+attr+'"'
-                    # print("(i) Attr : ", attr)
-                    attr_slct = SelectElement(
-                        field = "pro_value",
-                        domain_alias = attr,
-                        range_alias = attr,
-                        coalesce = '-NA-'
+                        attr_quo = '"'+attr+'"'
+                    
+                    if attributes_dict[attr] in ('Code', 'String', 'Height'):
+                        attr_slct = SelectElement(
+                            field = "pro_value_text",
+                            domain_alias = attr_quo,
+                            range_alias = attr_quo,
+                            coalesce = '-NA-'
+                            )
+                        attr_join = JoinElement(
+                        inner_query_block = qry_blck_pro_shll_text,
+                        range_alias = attr_quo,
+                        condition = attr_quo + ".feature_id = ftr.id AND "+attr_quo+".pro_name = "+ attr_quo.replace('"','\'')
                         )
-                    attr_join = JoinElement(
-                        inner_query_block = qry_blck_pro_shll,
-                        range_alias = attr,
-                        condition = attr + ".feature_id = ftr.id AND "+attr+".pro_name = "+ attr.replace('"','\'')
+                    elif attributes_dict[attr] in ('Boolean', 'Integer', 'Double', 'Measure'):
+                        attr_slct = SelectElement(
+                            field = "pro_value_num",
+                            domain_alias = attr_quo,
+                            range_alias = attr_quo,
+                            coalesce = 0.0
+                            )
+                        attr_join = JoinElement(
+                        inner_query_block = qry_blck_pro_shll_num,
+                        range_alias = attr_quo,
+                        condition = attr_quo + ".feature_id = ftr.id AND "+attr_quo+".pro_name = "+ attr_quo.replace('"','\'')
+                        )
+                    elif attributes_dict[attr] in ('Timestamp'):
+                        attr_slct = SelectElement(
+                            field = "pro_value_date",
+                            domain_alias = attr_quo,
+                            range_alias = attr_quo,
+                            coalesce = "NULL"
+                            )
+                        attr_join = JoinElement(
+                        inner_query_block = qry_blck_pro_shll_date,
+                        range_alias = attr_quo,
+                        condition = attr_quo + ".feature_id = ftr.id AND "+attr_quo+".pro_name = "+ attr_quo.replace('"','\'')
                         )
                     attr_slcts.add(attr_slct)
                     attr_joins.add(attr_join)
@@ -226,26 +260,51 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                     )
                 query = QueryBlocks(krnl_query, selected_styling_addition, all_attribute_addition)
                 # attribute_as_string = ",".join(attr_list)
-                attributes = attr_list
+                attributes = attributes_dict.keys()
                 # attribute_as_string = attribute_as_string.lower()
             elif args.attribute_structure == 'nested':
-                for attr in attr_list:
+                for attr in attributes_dict:
                     if attr.find('"') != -1:
-                        pass
+                        attr_quo = attr
                     else:
-                        attr = '"'+attr+'"'
+                        attr_quo = '"'+attr+'"'
                     # print("(i) Attr : ", attr)
-                    attr_slct = SelectElement(
-                        field = "pro_value",
-                        domain_alias = attr,
-                        range_alias = attr,
-                        coalesce = '{}'
-                        )
-                    attr_join = JoinElement(
-                        inner_query_block = cmb_pro_nstd,
-                        range_alias = attr,
-                        condition = attr + ".feature_id = ftr.id AND \""+attr+"\".pro_name = "+ attr.replace('"','\'')
-                        )
+                    if attributes_dict[attr] in ('Code', 'String', 'Height'):
+                        attr_slct = SelectElement(
+                            field = "pro_value_text",
+                            domain_alias = attr_quo,
+                            range_alias = attr_quo,
+                            coalesce = '{}'
+                            )
+                        attr_join = JoinElement(
+                            inner_query_block = cmb_pro_nstd_text,
+                            range_alias = attr_quo,
+                            condition = attr_quo + ".feature_id = ftr.id AND \""+attr_quo+"\".pro_name = "+ attr_quo.replace('"','\'')
+                            )
+                    elif attributes_dict[attr] in ('Boolean', 'Integer', 'Double', 'Measure'):
+                        attr_slct = SelectElement(
+                            field = "pro_value_num",
+                            domain_alias = attr_quo,
+                            range_alias = attr_quo,
+                            coalesce = '{}'
+                            )
+                        attr_join = JoinElement(
+                            inner_query_block = cmb_pro_nstd_num,
+                            range_alias = attr_quo,
+                            condition = attr_quo + ".feature_id = ftr.id AND \""+attr_quo+"\".pro_name = "+ attr_quo.replace('"','\'')
+                            )
+                    elif attributes_dict[attr] in ('Timestamp'):
+                        attr_slct = SelectElement(
+                            field = "pro_value_date",
+                            domain_alias = attr_quo,
+                            range_alias = attr_quo,
+                            coalesce = '{}'
+                            )
+                        attr_join = JoinElement(
+                            inner_query_block = cmb_pro_nstd_date,
+                            range_alias = attr_quo,
+                            condition = attr_quo + ".feature_id = ftr.id AND \""+attr_quo+"\".pro_name = "+ attr_quo.replace('"','\'')
+                            )
                     attr_slcts.add(attr_slct)
                     attr_joins.add(attr_join)
                 all_attribute_addition_as_nested = QueryBlock(
@@ -316,8 +375,8 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
         # If only coordinates have been given
         # Check the advise and add the used CRS at the end.
         if len(args.bbox.split(",")) == 4:
-            advices = read_yaml(get_shared_folder_path(), "advice.yml")
-            crs_code = advices["used_crs_code"]
+            # advices = read_yaml(get_shared_folder_path(), "advice.yml")
+            crs_code = advice["used_crs_code"]
             args.bbox += f",{crs_code}"
         elif len(args.bbox.split(",")) != 5:
             print("Error : Please check the Boundary Box parameter.")
@@ -360,8 +419,8 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                 edited_query = re.sub(r"\bbbox\b","ST_MakeEnvelope",edited_query,flags=re.IGNORECASE)
             # Check whether a geometry type exists
             if has_geometry_types(valid_filter):
-                advices = read_yaml(get_shared_folder_path(),"advice.yml")
-                crs_code = advices["used_crs_code"]
+                # advices = read_yaml(get_shared_folder_path(),"advice.yml")
+                crs_code = advice["used_crs_code"]
                 edited_query = add_crs_to_query(edited_query,crs_code)
         # Append the pro_value suffixes to the SQL.
         edited_query = append_pro_value_to_sql(edited_query,valid_filter)
@@ -382,7 +441,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     mv_name = "mv_geometries"
 
     #Test the Query
-    print("(i) Info : SQL Query : \n", query)
+    # print("(i) Info : SQL Query : \n", query)
     
     crt_mv = create_materialized_view(mv_name, str(query))
     ind_mv = index_materialized_view(mv_name, 'geom')
@@ -397,6 +456,8 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     generate_tiles(args, mv_name, 'geom', 'material_data', output_path, recommended_mft, attributes)
 
 def tile(args):
+    # Set the default path of the shared folder
+    shared_folders_path = os.path.join(os.getcwd(), "shared")
     # Read the advice file
     advice = read_yaml(get_shared_folder_path(), "advice.yml")
     # print(args.separate_tilesets)
@@ -437,10 +498,12 @@ def tile(args):
             tileset_path = custom_path
         # print(advice["recommended_mft"])
         # create_tileset(args, output_path=tileset_path, recommended_mft=advice["recommended_mft"], attribute_list = advice_summary["attribute_list"])
-        props = []
+        attributes_dict = {}
         for ns in advice["namespaces"]:
             for oc in ns["objectclasses"]:
-                props.extend(oc["properties"])
-        props = list(set(props))
-        # print(props)
-        create_tileset(args, output_path=tileset_path, recommended_mft=advice["recommended_mft"], attribute_list = props)
+                # props.extend(oc["properties"])
+                for prop in oc["properties"]:
+                    attributes_dict[prop] = oc["properties"][prop]
+        # print("attributes_dict : ", attributes_dict, len(attributes_dict))
+        # props = list(set(props))
+        create_tileset(args, output_path=tileset_path, recommended_mft=advice["recommended_mft"], attributes_dict = attributes_dict)

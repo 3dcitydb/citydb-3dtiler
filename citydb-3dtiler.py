@@ -75,6 +75,7 @@ def main():
     # Time to parse the arguments
     args = parser.parse_args()
 
+    print(args)
     # User arguments forwarded to the relevant functions.
     if args.command == "advise":
         # print(args)

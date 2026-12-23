@@ -87,19 +87,9 @@ pro_shll_fll_nam_case = CaseElements(
 
 # if the datatype is one of the given types then use 
 #  the relavant  "val_" column from the database.
-pro_shll_rlvnt_val_case = CaseElements(
-    CaseElement(
-        condition = "pro.datatype_id = 2", # Boolean
-        result = "pro.val_int::text"
-        ),
-    CaseElement(
-        condition = "pro.datatype_id = 3", # Integer
-        result = "pro.val_int::text"
-        ),
-    CaseElement(
-        condition = "pro.datatype_id = 4", # Double
-        result = "pro.val_double::text"
-        ),
+
+# Cast the relevant datatypes as text
+pro_shll_rlvnt_val_case_text = CaseElements(
     CaseElement(
         condition = "pro.datatype_id = 5", # String
         result = "pro.val_string::text"
@@ -109,28 +99,101 @@ pro_shll_rlvnt_val_case = CaseElements(
         result = "pro.val_uri::text"
         ),
     CaseElement(
-        condition = "pro.datatype_id = 7", # Timestamp
-        result = "pro.val_timestamp::text"
+        condition = "pro.datatype_id = 12", # Reference
+        result = "pro.val_uri::text"
         ),
     CaseElement(
         condition = "pro.datatype_id = 14", # Code
         result = "pro.val_string::text"
         ),
     CaseElement(
-        condition = "pro.datatype_id = 17", # Measure
-        result = "pro.val_double::text"
+        condition = "pro.datatype_id = 15", # External Reference
+        result = "pro.val_string::text"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 18", # MeasureOrNilReason
+        result = "pro.val_array::text"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 101", # AttributeReference
+        result = "pro.val_string::text"
         ),
     CaseElement(
         condition = "pro.datatype_id = 701", # Elevation
         result = "pro.val_array::text"
         ),
     CaseElement(
-        condition = "pro.datatype_id = 702", # Height
-        result = "'none'::text"
+        condition = "pro.datatype_id = 24", # Duration
+        result = "pro.val_string::text"
+        ),
+    CaseElement(
+        else_result = "Null::text"
         )
     )
 
-pro_shll_slcts = SelectElements(
+# Cast the relevant datatypes as numeric values
+pro_shll_rlvnt_val_case_num = CaseElements(
+    CaseElement(
+        condition = "pro.datatype_id = 2", # Boolean
+        result = "pro.val_int::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 3", # Integer
+        result = "pro.val_int::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 4", # Double
+        result = "pro.val_double::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 17", # Measure
+        result = "pro.val_double::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 20", # QualifiedArea
+        result = "pro.val_double::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 21", # QualifiedVolume
+        result = "pro.val_double::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 104", # TimeBoolean
+        result = "pro.val_int::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 105", # TimeDouble
+        result = "pro.val_double::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 108", # TimeInteger
+        else_result = "pro.val_int::numeric"
+        ),
+    CaseElement(
+        else_result = "Null::numeric"
+        )
+    )
+
+# Cast the relevant datatypes as datetime
+pro_shll_rlvnt_val_case_date = CaseElements(
+    CaseElement(
+        condition = "pro.datatype_id = 7", # Timestamp
+        result = "pro.val_timestamp::timestamptz"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 23", # TimePosition
+        result = "pro.val_timestamp::timestamptz"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 700", # ConstructionEvent
+        result = "pro.val_timestamp::timestamptz"
+        ),
+    CaseElement(
+        else_result = "Null::timestamptz"
+        )
+    )
+
+pro_shll_slcts_text = SelectElements(
     SelectElement(
         field = "id",
         domain_alias = "pro"
@@ -150,8 +213,58 @@ pro_shll_slcts = SelectElements(
         ),
     SelectElement(
         select_type = "case",
-        case = pro_shll_rlvnt_val_case,
-        range_alias = "pro_value"
+        case = pro_shll_rlvnt_val_case_text,
+        range_alias = "pro_value_text"
+        )
+    )
+
+pro_shll_slcts_num = SelectElements(
+    SelectElement(
+        field = "id",
+        domain_alias = "pro"
+        ),
+    SelectElement(
+        field = "parent_id",
+        domain_alias = "pro"
+        ),
+    SelectElement(
+        field = "feature_id",
+        domain_alias = "pro"
+        ),
+    SelectElement(
+        select_type = "case",
+        case = pro_shll_fll_nam_case,
+        range_alias = "pro_name"
+        ),
+    SelectElement(
+        select_type = "case",
+        case = pro_shll_rlvnt_val_case_num,
+        range_alias = "pro_value_num"
+        )
+    )
+
+pro_shll_slcts_date = SelectElements(
+    SelectElement(
+        field = "id",
+        domain_alias = "pro"
+        ),
+    SelectElement(
+        field = "parent_id",
+        domain_alias = "pro"
+        ),
+    SelectElement(
+        field = "feature_id",
+        domain_alias = "pro"
+        ),
+    SelectElement(
+        select_type = "case",
+        case = pro_shll_fll_nam_case,
+        range_alias = "pro_name"
+        ),
+    SelectElement(
+        select_type = "case",
+        case = pro_shll_rlvnt_val_case_date,
+        range_alias = "pro_value_date"
         )
     )
 
@@ -184,12 +297,34 @@ pro_shll_whrs = WhereElements(
         )
     )
 
-qry_blck_pro_shll = QueryBlock(
-    name = "Property Join",
+qry_blck_pro_shll_text = QueryBlock(
+    name = "Property Join (Text)",
     #range_alias = "pro_shll",
     type_of_effect = "semantic",
     order_number = 10, # it is not a certain number
-    select_elements = pro_shll_slcts,
+    select_elements = pro_shll_slcts_text,
+    from_elements = pro_shll_frms,
+    join_elements = pro_shll_jns,
+    where_elements = pro_shll_whrs
+    )
+
+qry_blck_pro_shll_num = QueryBlock(
+    name = "Property Join (Numeric)",
+    #range_alias = "pro_shll",
+    type_of_effect = "semantic",
+    order_number = 10, # it is not a certain number
+    select_elements = pro_shll_slcts_num,
+    from_elements = pro_shll_frms,
+    join_elements = pro_shll_jns,
+    where_elements = pro_shll_whrs
+    )
+
+qry_blck_pro_shll_date = QueryBlock(
+    name = "Property Join (Numeric)",
+    #range_alias = "pro_shll",
+    type_of_effect = "semantic",
+    order_number = 10, # it is not a certain number
+    select_elements = pro_shll_slcts_date,
     from_elements = pro_shll_frms,
     join_elements = pro_shll_jns,
     where_elements = pro_shll_whrs
