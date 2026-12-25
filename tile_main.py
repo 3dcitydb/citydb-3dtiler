@@ -16,7 +16,7 @@ from classes.sql_blocks import *
 from instances.kernel import krnl_query
 from instances.material import *
 from instances.attributes import qry_blck_pro_shll_text, qry_blck_pro_shll_num, qry_blck_pro_shll_date, pro_prnt_selects, qry_blck_pro_prnt # QueryBlock of the Shell query of Joins
-from instances.nested_attributes import qry_blck_pro_nstd_shll1, qry_blck_pro_nstd_shll2, qry_blck_pro_nstd_add, cmb_pro_nstd_text, cmb_pro_nstd_num, cmb_pro_nstd_date
+from instances.nested_attributes import qry_blck_pro_nstd_shll1, qry_blck_pro_nstd_shll2, qry_blck_pro_nstd_add_text, qry_blck_pro_nstd_add_num, qry_blck_pro_nstd_add_date
 from database.pg_connection import create_materialized_view, index_materialized_view, get_query_results, run_sql
 from default_paths import get_base_path, get_shared_folder_path
 from validators.validate_cql2 import validate_cql2, has_spatial_operator, has_geometry_types, fix_geometries, add_crs_to_query, append_pro_value, append_pro_value_to_sql
@@ -269,42 +269,53 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                     else:
                         attr_quo = '"'+attr+'"'
                     # print("(i) Attr : ", attr)
-                    if attributes_dict[attr] in ('Code', 'String', 'Height'):
+                    if attributes_dict[attr] in ('Code', 'String'):
                         attr_slct = SelectElement(
                             field = "pro_value_text",
                             domain_alias = attr_quo,
-                            range_alias = attr_quo,
-                            coalesce = '{}'
+                            range_alias = attr_quo
                             )
                         attr_join = JoinElement(
-                            inner_query_block = cmb_pro_nstd_text,
+                            inner_query_block = qry_blck_pro_nstd_add_text,
                             range_alias = attr_quo,
-                            condition = attr_quo + ".feature_id = ftr.id AND \""+attr_quo+"\".pro_name = "+ attr_quo.replace('"','\'')
+                            condition = attr_quo + ".feature_id = ftr.id AND "+attr_quo+".pro_name = "+ attr_quo.replace('"','\'')
                             )
+                        # print("(i) qry_blck_pro_nstd_add_text : ", qry_blck_pro_nstd_add_text)
                     elif attributes_dict[attr] in ('Boolean', 'Integer', 'Double', 'Measure'):
                         attr_slct = SelectElement(
                             field = "pro_value_num",
                             domain_alias = attr_quo,
-                            range_alias = attr_quo,
-                            coalesce = '{}'
+                            range_alias = attr_quo
                             )
                         attr_join = JoinElement(
-                            inner_query_block = cmb_pro_nstd_num,
+                            inner_query_block = qry_blck_pro_nstd_add_num,
                             range_alias = attr_quo,
-                            condition = attr_quo + ".feature_id = ftr.id AND \""+attr_quo+"\".pro_name = "+ attr_quo.replace('"','\'')
+                            condition = attr_quo + ".feature_id = ftr.id AND "+attr_quo+".pro_name = "+ attr_quo.replace('"','\'')
                             )
                     elif attributes_dict[attr] in ('Timestamp'):
                         attr_slct = SelectElement(
                             field = "pro_value_date",
                             domain_alias = attr_quo,
-                            range_alias = attr_quo,
-                            coalesce = '{}'
+                            range_alias = attr_quo
                             )
                         attr_join = JoinElement(
-                            inner_query_block = cmb_pro_nstd_date,
+                            inner_query_block = qry_blck_pro_nstd_add_date,
                             range_alias = attr_quo,
-                            condition = attr_quo + ".feature_id = ftr.id AND \""+attr_quo+"\".pro_name = "+ attr_quo.replace('"','\'')
+                            condition = attr_quo + ".feature_id = ftr.id AND "+attr_quo+".pro_name = "+ attr_quo.replace('"','\'')
                             )
+                    elif attributes_dict[attr] in ('Height'):
+                        attr_slct = SelectElement(
+                            field = "pro_value",
+                            domain_alias = attr_quo,
+                            range_alias = attr_quo
+                            )
+                        attr_join = JoinElement(
+                            inner_query_block = qry_blck_pro_nstd_shll2,
+                            range_alias = attr_quo,
+                            condition = attr_quo + ".feature_id = ftr.id AND "+attr_quo+".pro_name = "+ attr_quo.replace('"','\'')
+                            )
+                    
+                    
                     attr_slcts.add(attr_slct)
                     attr_joins.add(attr_join)
                 all_attribute_addition_as_nested = QueryBlock(
@@ -316,7 +327,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                     )
                 query = QueryBlocks(krnl_query, selected_styling_addition, all_attribute_addition_as_nested)
                 # attribute_as_string = ",".join(attr_list)
-                attributes = attr_list
+                attributes = attributes_dict.keys()
                 # attribute_as_string = attribute_as_string.lower()
         else:
             query = QueryBlocks(krnl_query, selected_styling_addition)
@@ -441,7 +452,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     mv_name = "mv_geometries"
 
     #Test the Query
-    # print("(i) Info : SQL Query : \n", query)
+    print("(i) Info : SQL Query : \n", query)
     
     crt_mv = create_materialized_view(mv_name, str(query))
     ind_mv = index_materialized_view(mv_name, 'geom')
