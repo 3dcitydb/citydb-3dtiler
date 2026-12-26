@@ -19,7 +19,7 @@ from instances.attributes import qry_blck_pro_shll_text, qry_blck_pro_shll_num, 
 from instances.nested_attributes import qry_blck_pro_nstd_shll1, qry_blck_pro_nstd_shll2, qry_blck_pro_nstd_add_text, qry_blck_pro_nstd_add_num, qry_blck_pro_nstd_add_date
 from database.pg_connection import create_materialized_view, index_materialized_view, get_query_results, run_sql
 from default_paths import get_base_path, get_shared_folder_path
-from validators.validate_cql2 import validate_cql2, has_spatial_operator, has_geometry_types, fix_geometries, add_crs_to_query, append_pro_value, append_pro_value_to_sql
+from validators.validate_cql2 import validate_cql2, has_spatial_operator, has_geometry_types, fix_geometries, add_crs_to_query, append_pro_value_to_sql
 from validators.validate_sql import validate_sql, append_pro_value_for_sql
 
 def selected_attributes_to_list(selected_attributes):
@@ -123,21 +123,46 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
             attr_joins = JoinElements()
             for attr in attribute_list:
                 if attr.find('"') != -1:
-                    pass
+                    attr_quo = attr
                 else:
-                    attr = '"'+attr+'"'
+                    attr_quo = '"'+attr+'"'
                 # print("(i) Attr : ", attr)
-                attr_slct = SelectElement(
-                    field = "pro_value",
-                    domain_alias = attr,
-                    range_alias = attr,
-                    coalesce = '-NA-'
-                    )
-                attr_join = JoinElement(
-                    inner_query_block = qry_blck_pro_shll,
-                    range_alias = attr,
-                    condition = attr + ".feature_id = ftr.id AND LOWER("+attr+".pro_name) = "+ attr.replace('"','\'')
-                    )
+                if attributes_dict[attr] in ('Code', 'String', 'Height'):
+                    attr_slct = SelectElement(
+                        field = "pro_value_text",
+                        domain_alias = attr_quo,
+                        range_alias = attr_quo,
+                        coalesce = '-NA-'
+                        )
+                    attr_join = JoinElement(
+                        inner_query_block = qry_blck_pro_shll_text,
+                        range_alias = attr_quo,
+                        condition = attr_quo + ".feature_id = ftr.id AND LOWER("+attr_quo+".pro_name) = "+ attr_quo.replace('"','\'')
+                        )
+                elif attributes_dict[attr] in ('Boolean', 'Integer', 'Double', 'Measure'):
+                    attr_slct = SelectElement(
+                        field = "pro_value_num",
+                        domain_alias = attr_quo,
+                        range_alias = attr_quo,
+                        coalesce = 0.0
+                        )
+                    attr_join = JoinElement(
+                        inner_query_block = qry_blck_pro_shll_num,
+                        range_alias = attr_quo,
+                        condition = attr_quo + ".feature_id = ftr.id AND LOWER("+attr_quo+".pro_name) = "+ attr_quo.replace('"','\'')
+                        )
+                elif attributes_dict[attr] in ('Timestamp'):
+                    attr_slct = SelectElement(
+                        field = "pro_value_date",
+                        domain_alias = attr_quo,
+                        range_alias = attr_quo,
+                        coalesce = 0.0
+                        )
+                    attr_join = JoinElement(
+                        inner_query_block = qry_blck_pro_shll_date,
+                        range_alias = attr_quo,
+                        condition = attr_quo + ".feature_id = ftr.id AND LOWER("+attr_quo+".pro_name) = "+ attr_quo.replace('"','\'')
+                        )
                 attr_slcts.add(attr_slct)
                 attr_joins.add(attr_join)
                 # print("HERE--->:\n", attr_joins)
@@ -158,21 +183,54 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
             attr_joins = JoinElements()
             for attr in attribute_list:
                 if attr.find('"') != -1:
-                    pass
+                    attr_quo = attr
                 else:
-                    attr = '"'+attr+'"'
+                    attr_quo = '"'+attr+'"'
                 # print("(i) Attr : ", attr)
-                attr_slct = SelectElement(
-                    field = "pro_value",
-                    domain_alias = attr,
-                    range_alias = attr,
-                    coalesce = "{}"
-                    )
-                attr_join = JoinElement(
-                    inner_query_block = cmb_pro_nstd,
-                    range_alias = attr,
-                    condition = attr + ".feature_id = ftr.id AND LOWER("+attr+".pro_name) = "+ attr.replace('"','\'')
-                    )
+                if attributes_dict[attr] in ('Code', 'String'):
+                    attr_slct = SelectElement(
+                        field = "pro_value_text",
+                        domain_alias = attr_quo,
+                        range_alias = attr_quo
+                        )
+                    attr_join = JoinElement(
+                        inner_query_block = qry_blck_pro_nstd_add_text,
+                        range_alias = attr_quo,
+                        condition = attr_quo + ".feature_id = ftr.id AND LOWER("+attr_quo+".pro_name) = "+ attr_quo.replace('"','\'')
+                        )
+                elif attributes_dict[attr] in ('Boolean', 'Integer', 'Double', 'Measure'):
+                    attr_slct = SelectElement(
+                        field = "pro_value_num",
+                        domain_alias = attr_quo,
+                        range_alias = attr_quo
+                        )
+                    attr_join = JoinElement(
+                        inner_query_block = qry_blck_pro_nstd_add_num,
+                        range_alias = attr_quo,
+                        condition = attr_quo + ".feature_id = ftr.id AND LOWER("+attr_quo+".pro_name) = "+ attr_quo.replace('"','\'')
+                        )
+                elif attributes_dict[attr] in ('Timestamp'):
+                    attr_slct = SelectElement(
+                        field = "pro_value_date",
+                        domain_alias = attr_quo,
+                        range_alias = attr_quo
+                        )
+                    attr_join = JoinElement(
+                        inner_query_block = qry_blck_pro_nstd_add_date,
+                        range_alias = attr_quo,
+                        condition = attr_quo + ".feature_id = ftr.id AND LOWER("+attr_quo+".pro_name) = "+ attr_quo.replace('"','\'')
+                        )
+                elif attributes_dict[attr] in ('Height'):
+                    attr_slct = SelectElement(
+                        field = "pro_value",
+                        domain_alias = attr_quo,
+                        range_alias = attr_quo
+                        )
+                    attr_join = JoinElement(
+                        inner_query_block = qry_blck_pro_nstd_shll2,
+                        range_alias = attr_quo,
+                        condition = attr_quo + ".feature_id = ftr.id AND "+attr_quo+".pro_name = "+ attr_quo.replace('"','\'')
+                        )
                 attr_slcts.add(attr_slct)
                 attr_joins.add(attr_join)
                 # print("HERE--->:\n", attr_joins)
@@ -193,21 +251,11 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
         attr_slcts = SelectElements()
         attr_joins = JoinElements()
         print("Attribute_List : ", attributes_dict)
-        # Remove the redundant values (such as core_name) from the list:
-        # attr_list = list(set(attribute_list))
-        # print("attr_list : ", attr_list)
-        # Remove the None values from the list
-        # attr_list = list(filter(lambda x: x is not None, attr_list))
 
         if len(attributes_dict) > 0:
             if args.attribute_structure == 'flat':
                 for attr in attributes_dict:
                     # print("Attribute : ", attr)
-                    # print(ADVICE)
-                    # datatype = ADVICE["namespaces"].get(attr)
-                    # print("Datatype : ", datatype)
-                    # Encapsulate the attribute name to let UTF8 characters.
-                    # print("(i) Attr : ", attr, attributes_dict[attr])
                     if attr.find('"') != -1:
                         attr_quo = attr
                     else:
@@ -315,7 +363,6 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                             condition = attr_quo + ".feature_id = ftr.id AND "+attr_quo+".pro_name = "+ attr_quo.replace('"','\'')
                             )
                     
-                    
                     attr_slcts.add(attr_slct)
                     attr_joins.add(attr_join)
                 all_attribute_addition_as_nested = QueryBlock(
@@ -416,6 +463,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
         # print("(i) CQL2 Filter : ", cql2_filter)
         # First generate a SQL for the whole CQL2 expression.
         edited_query = cql2_filter.to_sql()
+        # print("(i) Edited Query : ", edited_query)
         # Replace the wildcards.
         edited_query = edited_query.replace('"gmdt.geometry"', "gmdt.geometry")
         edited_query = edited_query.replace('"oc.classname"', "oc.classname")
@@ -434,14 +482,15 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
                 crs_code = advice["used_crs_code"]
                 edited_query = add_crs_to_query(edited_query,crs_code)
         # Append the pro_value suffixes to the SQL.
-        edited_query = append_pro_value_to_sql(edited_query,valid_filter)
+        # print("(i) Attributes Dict : ", attributes_dict)
+        edited_query = append_pro_value_to_sql(edited_query, valid_filter, attributes_dict)
         cql2_filter_as_sql = WhereElement(condition=edited_query)
         # print("(i) CQL2 As SQL : ", cql2_filter_as_sql)
         krnl_query.where_elements.add(cql2_filter_as_sql)
 
     if args.sql_filter is not None:
         valid_sql = validate_sql(args.sql_filter)
-        # print("(i) Valid SQL : ", valid_sql)
+        print("(i) Valid SQL : ", valid_sql)
         edited_query = append_pro_value_for_sql(valid_sql)
         new_sql_filter = WhereElement(condition=edited_query)
         # print("(i) Kernel Query Where Elements : ", krnl_query.where_elements)
