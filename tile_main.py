@@ -490,8 +490,8 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
 
     if args.sql_filter is not None:
         valid_sql = validate_sql(args.sql_filter)
-        print("(i) Valid SQL : ", valid_sql)
-        edited_query = append_pro_value_for_sql(valid_sql)
+        # print("(i) Valid SQL : ", valid_sql)
+        edited_query = append_pro_value_for_sql(valid_sql,attributes_dict)
         new_sql_filter = WhereElement(condition=edited_query)
         # print("(i) Kernel Query Where Elements : ", krnl_query.where_elements)
         # print("(i) New SQL Filter : ", new_sql_filter)

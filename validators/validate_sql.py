@@ -5,6 +5,7 @@ from sqlglot import exp
 import argparse
 import sys
 import re
+from validators.validate_cql2 import VALUE_COLUMN_BY_TYPE
 
 SQL_COMPARISON_TYPES = (
     exp.EQ,   # =
@@ -103,25 +104,27 @@ def validate_sql(value):
         )
     if has_unquoted_values(new_value):
         new_value = quote_sql_values(new_value)
-    # Changes the LHS as "column_name".pro_value
-    return append_pro_value_for_sql(new_value)
+    return new_value
 
 
-def append_pro_value_for_sql(where_expr: str, dialect: str = "postgres",) -> str:
+def append_pro_value_for_sql(where_expr: str, attributes_dict: dict, dialect: str = "postgres") -> str:
     tree = sqlglot.parse_one(where_expr, read=dialect)
-    # Navigate in all of the conditions regardless of the comparison types
     for column in list(tree.find_all(exp.Column)):
-        # print("(i) COLUMN : ", column)
         if not isinstance(column.this, exp.Identifier):
-            continue
-        # Do not change the value gmdt.geometry 
-        # Do not add any value, if the value is in the pattern of "table"."column"
+             continue
+        # Do not change the wildcards (~geom/gmdt.geometry)
         if column.table:
             continue
-        # "bldg_usage" -> "bldg_usage".pro_value
+        attribute_name = column.name
+        # Do not change the attribute name if it is not stored in attributes_dict.
+        if attribute_name not in attributes_dict:
+            continue
+        value_column = VALUE_COLUMN_BY_TYPE[
+            attributes_dict[attribute_name]
+        ]
         replacement = exp.Column(
             this=exp.Identifier(
-                this="pro_value",
+                this=value_column,
                 quoted=False,
             ),
             table=column.this.copy(),
