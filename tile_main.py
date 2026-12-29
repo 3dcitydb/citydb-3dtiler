@@ -501,7 +501,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     mv_name = "mv_geometries"
 
     #Test the Query
-    print("(i) Info : SQL Query : \n", query)
+    # print("(i) Info : SQL Query : \n", query)
     
     crt_mv = create_materialized_view(mv_name, str(query))
     ind_mv = index_materialized_view(mv_name, 'geom')
@@ -535,7 +535,7 @@ def tile(args):
                 cndtn = f"oc.classname = '{oc["name"]}'"
                 whrs_oc = WhereElements(WhereElement(condition = cndtn))
                 # print("HERE IS THE WHERE COND:", whrs_oc)
-                create_tileset(args, output_path=oc_path, recommended_mft=oc["recommended_mft"], whrs=whrs_oc, attribute_list = oc["properties"])
+                create_tileset(args, output_path=oc_path, recommended_mft=oc["recommended_mft"], whrs=whrs_oc, attributes_dict = oc["properties"])
         elif args.separate_tilesets == "namespace":
             namespace_list = [ns for ns in advice["namespaces"]]
             for ns in namespace_list:
