@@ -76,10 +76,7 @@ This option can be used to specify the method of the boundary box usage as the f
 
 CQL2 filter expression. 
 
-Use the attribute names listed in the advice.yml file in the file( Common pattern : `[NAMESPACE]_[PROPERTY]` .) If the property name contains non-ASCII characters (i.e. ß, ä), use the backslah and double quotes to encapsulate the whole attribute name (i.e. `\"gen_地区計画\"` .) The terms `~geom`, `~class` and `~namespace` can be used as wildcards to refer the relevant columns (geometry_data.geometry, objectclass.classname, namespace.alias).
-
-??? warning "there is known issue about the <, >, <=, >="
-    There is known issue about the comparison operators <, >, <=, >=, BETWEEN and the date/time operators. This issue is planned to be fixed in the next minor release (1.0.2).
+Use the attribute names listed in the advice.yml file (common pattern: `namespace_property` or `parentNamespace_parentProperty__namespace_property` .) If the property name contains non-ASCII characters (i.e. ß, ä), use the backslash and double quotes to encapsulate the whole attribute name (i.e. `\"gen_地区計画\"` ) The terms `~geom`, `~class` and `~namespace` can be used as wildcards to refer to the relevant columns (they are translated into `geometry_data.geometry`, `objectclass.classname`, `namespace.alias`.)
 
 - Example : `--filter "bldg_usage = '1100' AND S_INTERSECTS(~geom, POINT(29.52 41.38) )"`
 - Example : `--filter " \"gen_地区計画\" = '汐留西地区' AND S_WITHIN(~geom,BUFFER(POINT(139.754951 35.668526),0.0005))"`
@@ -94,10 +91,9 @@ Use the attribute names listed in the advice.yml file in the file( Common patter
 
 ## --sql-filter
 
-The SQL Filter accepts WHERE conditions just as they are written in standard SQL queries. If the property name contains non-ASCII characters (i.e. ß, ä), use the backslah and double quotes to encapsulate the whole attribute name (i.e. `\"gen_地区計画\"` .) The terms `~geom`, `~class` and `~namespace` can be used as wildcards to refer the relevant columns (geometry_data.geometry, objectclass.classname, namespace.alias).
+SQL WHERE condition.
 
-??? warning "there is known issue about the <, >, <=, >="
-    There is known issue about the comparison operators <, >, <=, >=, BETWEEN and the date/time operators. This issue is planned to be fixed in the next minor release (1.0.2).
+The SQL Filter accepts WHERE conditions exactly as they are written in standard SQL queries. If the property name contains non-ASCII characters (i.e. ß, ä), use the backslash and double quotes to encapsulate the whole attribute name (i.e. `\"gen_地区計画\"` .) The terms `~geom`, `~class` and `~namespace` can be used as wildcards to refer the relevant columns (they are translated into geometry_data.geometry, objectclass.classname, namespace.alias).
 
 - Example : `--sql-filter "bldg_usage = 'residential'"`
 - Example : `--sql-filter "~namespace <> 'dem'"`

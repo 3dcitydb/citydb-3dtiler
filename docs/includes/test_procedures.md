@@ -16,6 +16,9 @@ This diagram shows the list of test procedures to be carried out in order to per
 The following list contains the links of the previous tests carried out by following the test procedures.
 Test procedures are usually handled before publishing a new release.
 
+- Before release 1.1.0
+    - [Tests done with Tokio Shinjuku dataset](https://www.3dcitydb.net/3dcitydb/fileadmin/public/kendir/#tokio_shijuku_full_tp){:target="_blank"}
+    - [Used Commands](tokio_shinjuku_2025_full_tp.md)
 - Before release 1.0.0
     - [Tests done with Tokio Takeshiba dataset](https://www.3dcitydb.net/3dcitydb/fileadmin/public/kendir/#tokio_cg3_new){:target="_blank"}
     - [Used Commands](tokio_cg3_new_commands.md)
