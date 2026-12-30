@@ -3,7 +3,7 @@
 title citydb-3dtiler Functionality Matrix
 
 right header
-<font color=indianred size=12><b>Last Edit : 29.10.2026</b></font>
+<font color=indianred size=12><b>Last Edit : 30.12.2026</b></font>
 endheader
 
 '!include docs/includes/puml/card-style.puml
@@ -44,6 +44,8 @@ endheader
 ***_ any-other-directory
 
 **[#burlywood] <&cog> --ignore-thematic-surfaces
+***_ <&star> --ignore-thematic-surfaces
+***_ --no-ignore-thematic-surfaces
 
 **[#skyblue] <&magnifying-glass> advise
 ***[#darkseagreen] <&medical-cross> --help / -h
@@ -99,6 +101,8 @@ endheader
 ****_ any-metric-value
 
 ***[#application] <&elevator> --vertical-offset-from-csv
+****_ --vertical-offset-from-csv
+****_ <&star> --no-vertical-offset-from-csv
 
 ***[#khaki] <&beaker> --tiles-version
 ****_ <font color=gray><s>2.0</s></font>

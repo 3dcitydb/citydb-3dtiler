@@ -894,11 +894,7 @@
 </ul>
 <h2 id="-filter-f">--filter (-f)</h2>
 <p>CQL2 filter expression. </p>
-<p>Use the attribute names listed in the advice.yml file in the file( Common pattern : <code>[NAMESPACE]_[PROPERTY]</code> .) If the property name contains non-ASCII characters (i.e. ß, ä), use the backslah and double quotes to encapsulate the whole attribute name (i.e. <code>\"gen_地区計画\"</code> .) The terms <code>~geom</code>, <code>~class</code> and <code>~namespace</code> can be used as wildcards to refer the relevant columns (geometry_data.geometry, objectclass.classname, namespace.alias).</p>
-<details class="warning">
-<summary>there is known issue about the &lt;, &gt;, &lt;=, &gt;=</summary>
-<p>There is known issue about the comparison operators &lt;, &gt;, &lt;=, &gt;=, BETWEEN and the date/time operators. This issue is planned to be fixed in the next minor release (1.0.2).</p>
-</details>
+<p>Use the attribute names listed in the advice.yml file (common pattern: <code>namespace_property</code> or <code>parentNamespace_parentProperty__namespace_property</code> .) If the property name contains non-ASCII characters (i.e. ß, ä), use the backslash and double quotes to encapsulate the whole attribute name (i.e. <code>\"gen_地区計画\"</code> ) The terms <code>~geom</code>, <code>~class</code> and <code>~namespace</code> can be used as wildcards to refer to the relevant columns (they are translated into <code>geometry_data.geometry</code>, <code>objectclass.classname</code>, <code>namespace.alias</code>.)</p>
 <ul>
 <li>Example : <code>--filter "bldg_usage = '1100' AND S_INTERSECTS(~geom, POINT(29.52 41.38) )"</code></li>
 <li>Example : <code>--filter " \"gen_地区計画\" = '汐留西地区' AND S_WITHIN(~geom,BUFFER(POINT(139.754951 35.668526),0.0005))"</code></li>
@@ -914,11 +910,8 @@ An example: <code>--filter "bldg_usage ='1100'"</code>. You can use the single q
 <p>If the selected spatial operator does not work with the 3D geometries, try to use : <code>'st_envelope(~geom)'</code> or <code>st_convexhull(~geom)</code> (would give more reliable results)</p>
 </details>
 <h2 id="-sql-filter">--sql-filter</h2>
-<p>The SQL Filter accepts WHERE conditions just as they are written in standard SQL queries. If the property name contains non-ASCII characters (i.e. ß, ä), use the backslah and double quotes to encapsulate the whole attribute name (i.e. <code>\"gen_地区計画\"</code> .) The terms <code>~geom</code>, <code>~class</code> and <code>~namespace</code> can be used as wildcards to refer the relevant columns (geometry_data.geometry, objectclass.classname, namespace.alias).</p>
-<details class="warning">
-<summary>there is known issue about the &lt;, &gt;, &lt;=, &gt;=</summary>
-<p>There is known issue about the comparison operators &lt;, &gt;, &lt;=, &gt;=, BETWEEN and the date/time operators. This issue is planned to be fixed in the next minor release (1.0.2).</p>
-</details>
+<p>SQL WHERE condition.</p>
+<p>The SQL Filter accepts WHERE conditions exactly as they are written in standard SQL queries. If the property name contains non-ASCII characters (i.e. ß, ä), use the backslash and double quotes to encapsulate the whole attribute name (i.e. <code>\"gen_地区計画\"</code> .) The terms <code>~geom</code>, <code>~class</code> and <code>~namespace</code> can be used as wildcards to refer the relevant columns (they are translated into geometry_data.geometry, objectclass.classname, namespace.alias).</p>
 <ul>
 <li>Example : <code>--sql-filter "bldg_usage = 'residential'"</code></li>
 <li>Example : <code>--sql-filter "~namespace &lt;&gt; 'dem'"</code></li>
