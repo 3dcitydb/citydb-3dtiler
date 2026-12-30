@@ -16,9 +16,10 @@ class QueryBlock:
     '''
     def __init__(self, name, type_of_effect, order_number, range_alias=None, description=None, domain_aliases=[], inner_query_blocks=[], select_elements=None, from_elements=None, join_elements=None, where_elements=None, group_elements=None, limoff_elements=None):
         self.name = name
-        self.range_alias = range_alias
         self.type_of_effect = type_of_effect
         self.order_number = order_number
+        self.range_alias = range_alias
+        self.description = description
         self.domain_aliases = domain_aliases
         self.inner_query_blocks = inner_query_blocks
         self.select_elements = select_elements
@@ -31,7 +32,10 @@ class QueryBlock:
     def __repr__(self):
         # Change here, it is too primitive
         selection_part, from_part, join_part, where_part = ("",)*4
-        
+        if self.description != None:
+            header_comment = f"/* >>{self.name}<< STARTS HERE : {self.description} */\n"
+        else:
+            header_comment = f"/* >>{self.name}<< STARTS HERE */\n"
         if self.select_elements != None:
             selection_part = f"SELECT {self.select_elements} "
         else:
@@ -56,7 +60,8 @@ class QueryBlock:
             limoff_part = f"{self.limoff_elements} "
         else:
             limoff_part = ""
-        query = selection_part + from_part + join_part + where_part + group_part + limoff_part
+        footer_comment = f"/* >>{self.name}<< ENDS HERE : */\n"
+        query = header_comment + selection_part + from_part + join_part + where_part + group_part + limoff_part + footer_comment
         return query
 
 class QueryBlocks:

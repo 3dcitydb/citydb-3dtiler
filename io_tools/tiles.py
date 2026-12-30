@@ -17,7 +17,7 @@ def generate_tiles(args, table, geom_column, shaders_column, output_folder=None,
     mypass['PGPASSWORD']=args.db_password
     # print(args.style_mode)
     attribute_columns_list = ["id","class"]
-    print("(i) Attributes : ", attributes)
+    # print("(i) Attributes : ", attributes)
     # Check if the attributes argument specified or not:
     if attributes is not None:
         attribute_columns_list.extend(attributes)
@@ -33,7 +33,7 @@ def generate_tiles(args, table, geom_column, shaders_column, output_folder=None,
     else:
         implicit_tiling_option = "true"
 
-    print("(i) Attribute Columns : ", attribute_columns)
+    # print("(i) Attribute Columns : ", attribute_columns)
     command = [
         f"{tiler_path}", 
         "--host", f"{args.db_host}", 

@@ -3,6 +3,8 @@ from pygeofilter import ast, values
 from pygeofilter.cql2 import get_op
 from pygeofilter.parsers.cql2_text import parse
 from pygeoif import shape
+import sqlglot
+from sqlglot import exp
 # Internals
 from datetime import date, datetime
 import argparse
@@ -13,6 +15,17 @@ DIRECT_SQL_ATTRIBUTES = {
     "gmdt.geometry",
     "oc.classname",
     "ns.alias",
+}
+
+VALUE_COLUMN_BY_TYPE = {
+     "Code": "pro_value_text",
+     "String": "pro_value_text",
+     "Height": "pro_value_text",
+     "Boolean": "pro_value_num",
+     "Integer": "pro_value_num",
+     "Double": "pro_value_num",
+     "Measure": "pro_value_num",
+     "Timestamp": "pro_value_date"
 }
 
 def replace_wildcards(expr):
@@ -118,19 +131,6 @@ def iter_attributes(value):
             yield from iter_attributes(item)
 
 
-def append_pro_value(expr):
-    root = parse_cql2(expr)
-    attributes = list(iter_attributes(root))
-    if not attributes:
-        return expr
-    for attribute in attributes:
-        if (
-            attribute.name not in DIRECT_SQL_ATTRIBUTES
-            and not attribute.name.endswith(".pro_value")
-        ):
-            attribute.name = f"{attribute.name}.pro_value"
-    return render(root)
-
 def quote_string(value):
     # Convert the value to a string and escape single quotes for CQL2.
     return "'" + str(value).replace("'", "''") + "'"
@@ -175,16 +175,16 @@ def render(value, as_text=False):
         # These are the direct SQL Attributes
         if value.name in DIRECT_SQL_ATTRIBUTES:
             return value.name
-        pro_value_suffix = ".pro_value"
+        # pro_value_suffix = ".pro_value"
         # Attributes modified by append_pro_value() represent a qualified
         # SQL-style name: "table_name".pro_value
-        if value.name.endswith(pro_value_suffix):
-            # Remove the suffix temporarily so that only the original attribute
-            # name is enclosed in double quotes.
-            table_name = value.name[:-len(pro_value_suffix)]
-            # Escape double quotes that may be part of the identifier itself.
-            table_name = table_name.replace('"', '""')
-            return f'"{table_name}".pro_value'
+        # if value.name.endswith(pro_value_suffix):
+        #     # Remove the suffix temporarily so that only the original attribute
+        #     # name is enclosed in double quotes.
+        #     table_name = value.name[:-len(pro_value_suffix)]
+        #     # Escape double quotes that may be part of the identifier itself.
+        #     table_name = table_name.replace('"', '""')
+        #     return f'"{table_name}".pro_value'
         # All other attributes are rendered as ordinary quoted identifiers.
         return '"' + value.name.replace('"', '""') + '"'
     # Render binary comparisons such as =, <>, <, <=, >, and >=.
@@ -296,19 +296,58 @@ def validate_cql2(value):
         return_val = value
     return return_val
 
-def append_pro_value_to_sql(sql, cql2_expr):
+# def append_pro_value_to_sql(sql, cql2_expr, attributes_dict):
+#     root = parse_cql2(cql2_expr)
+#     # If the column has been used more than one, process it once.
+#     attribute_names = {
+#         attribute.name
+#         for attribute in iter_attributes(root)
+#     }
+#     for name in attribute_names:
+#         if name in DIRECT_SQL_ATTRIBUTES:
+#             continue
+#         quoted_name = '"' + name.replace('"', '""') + '"'
+#         if attributes_dict[name] in ('Code', 'String', 'Height'):
+#             sql = sql.replace(
+#                 quoted_name,
+#                 f"{quoted_name}.pro_value_text",
+#             )
+#         elif attributes_dict[name] in ('Boolean', 'Integer', 'Double', 'Measure'):
+#             sql = sql.replace(
+#                 quoted_name,
+#                 f"{quoted_name}.pro_value_num",
+#             )
+#         elif attributes_dict[name] in ('Timestamp'):
+#             sql = sql.replace(
+#                 quoted_name,
+#                 f"{quoted_name}.pro_value_date",
+#             )
+#     return sql
+
+def append_pro_value_to_sql(sql, cql2_expr, attributes_dict):
     root = parse_cql2(cql2_expr)
-    # If the column has been used more than one, process it once.
     attribute_names = {
         attribute.name
         for attribute in iter_attributes(root)
     }
-    for name in attribute_names:
-        if name in DIRECT_SQL_ATTRIBUTES:
-            continue
-        quoted_name = '"' + name.replace('"', '""') + '"'
-        sql = sql.replace(
-            quoted_name,
-            f"{quoted_name}.pro_value",
+    value_column_by_attribute = {
+        name: VALUE_COLUMN_BY_TYPE[attributes_dict[name]]
+        for name in attribute_names
+        if name not in DIRECT_SQL_ATTRIBUTES
+    }
+    tree = sqlglot.parse_one(sql, read="postgres")
+    for column in list(tree.find_all(exp.Column)):
+        if column.table:
+             continue
+        if column.name not in value_column_by_attribute:
+             continue
+        column.replace(
+            exp.Column(
+                this=exp.Identifier(
+                    this=value_column_by_attribute[column.name],
+                    quoted=False,
+                ),
+                table=column.this.copy(),
+            )
         )
-    return sql
+    return tree.sql(dialect="postgres")

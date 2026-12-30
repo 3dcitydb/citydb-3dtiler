@@ -187,7 +187,100 @@ qry_blck_pro_nstd_shll2 = QueryBlock(
 
 # Add I starts here
 
-pro_add_slcts = SelectElements(
+pro_rlvnt_val_cs_text = CaseElements(
+    CaseElement(
+        condition = "pro.datatype_id = 5", # String
+        result = "pro.val_string::text"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 6", # URI
+        result = "pro.val_uri::text"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 12", # Reference
+        result = "pro.val_uri::text"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 14", # Code
+        result = "pro.val_string::text"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 15", # External Reference
+        result = "pro.val_string::text"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 18", # MeasureOrNilReason
+        result = "pro.val_array::text"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 101", # AttributeReference
+        result = "pro.val_string::text"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 701", # Elevation
+        result = "pro.val_array::text"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 24", # Duration
+        result = "pro.val_string::text"
+        )
+    )
+
+pro_rlvnt_val_cs_num = CaseElements(
+    CaseElement(
+        condition = "pro.datatype_id = 2", # Boolean
+        result = "pro.val_int::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 3", # Integer
+        result = "pro.val_int::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 4", # Double
+        result = "pro.val_double::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 17", # Measure
+        result = "pro.val_double::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 20", # QualifiedArea
+        result = "pro.val_double::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 21", # QualifiedVolume
+        result = "pro.val_double::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 104", # TimeBoolean
+        result = "pro.val_int::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 105", # TimeDouble
+        result = "pro.val_double::numeric"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 108", # TimeInteger
+        else_result = "pro.val_int::numeric"
+        )
+    )
+
+pro_rlvnt_val_cs_date = CaseElements(
+    CaseElement(
+        condition = "pro.datatype_id = 7", # Timestamp
+        result = "pro.val_timestamp::timestamptz"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 23", # TimePosition
+        result = "pro.val_timestamp::timestamptz"
+        ),
+    CaseElement(
+        condition = "pro.datatype_id = 700", # ConstructionEvent
+        result = "pro.val_timestamp::timestamptz"
+        )
+    )
+
+pro_add_slcts_text = SelectElements(
     SelectElement(
         field = "id",
         domain_alias = "pro"
@@ -202,9 +295,48 @@ pro_add_slcts = SelectElements(
         ),
     SelectElement(
         select_type = "case",
-        case = pro_rlvnt_val_cs,
-        range_alias = "pro_value",
-        converter = "TO_JSON"
+        case = pro_rlvnt_val_cs_text,
+        range_alias = "pro_value_text"
+        )
+    )
+
+pro_add_slcts_num = SelectElements(
+    SelectElement(
+        field = "id",
+        domain_alias = "pro"
+        ),
+    SelectElement(
+        field = "feature_id",
+        domain_alias = "pro"
+        ),
+    SelectElement(
+        field = "CONCAT(ns.alias, '_', pro.name)",
+        range_alias = "pro_name"
+        ),
+    SelectElement(
+        select_type = "case",
+        case = pro_rlvnt_val_cs_num,
+        range_alias = "pro_value_num"
+        )
+    )
+
+pro_add_slcts_date = SelectElements(
+    SelectElement(
+        field = "id",
+        domain_alias = "pro"
+        ),
+    SelectElement(
+        field = "feature_id",
+        domain_alias = "pro"
+        ),
+    SelectElement(
+        field = "CONCAT(ns.alias, '_', pro.name)",
+        range_alias = "pro_name"
+        ),
+    SelectElement(
+        select_type = "case",
+        case = pro_rlvnt_val_cs_date,
+        range_alias = "pro_value_date"
         )
     )
 
@@ -229,11 +361,31 @@ pro_add_whrs = WhereElements(
         )
     )
 
-qry_blck_pro_nstd_add = QueryBlock(
+qry_blck_pro_nstd_add_text = QueryBlock(
     name = "Property Join for Nested Attributes (Addition for normal attributes)",
     type_of_effect = "semantic",
     order_number = 2, # not used
-    select_elements = pro_add_slcts,
+    select_elements = pro_add_slcts_text,
+    from_elements = pro_add_frms,
+    join_elements = pro_add_jns,
+    where_elements = pro_add_whrs
+    )
+
+qry_blck_pro_nstd_add_num = QueryBlock(
+    name = "Property Join for Nested Attributes (Addition for normal attributes)",
+    type_of_effect = "semantic",
+    order_number = 2, # not used
+    select_elements = pro_add_slcts_num,
+    from_elements = pro_add_frms,
+    join_elements = pro_add_jns,
+    where_elements = pro_add_whrs
+    )
+
+qry_blck_pro_nstd_add_date = QueryBlock(
+    name = "Property Join for Nested Attributes (Addition for normal attributes)",
+    type_of_effect = "semantic",
+    order_number = 2, # not used
+    select_elements = pro_add_slcts_date,
     from_elements = pro_add_frms,
     join_elements = pro_add_jns,
     where_elements = pro_add_whrs
@@ -246,13 +398,13 @@ qry_blck_pro_nstd_add = QueryBlock(
 
 # Comb I starts here
 
-cmb_pro_nstd = CombinationElement(
-    name = "Combines ordinary attributes with nested attributes as JSON",
-    range_alias = "nstd_pro",
-    type_of_effect = "semantic",
-    order_number = 1,
-    domain_query = qry_blck_pro_nstd_shll2,
-    range_query = qry_blck_pro_nstd_add,
-    type = "UNION",
-    is_all = True
-    )
+# cmb_pro_nstd_json = CombinationElement(
+#     name = "Combines ordinary attributes with nested attributes as JSON",
+#     range_alias = "nstd_pro",
+#     type_of_effect = "semantic",
+#     order_number = 1,
+#     domain_query = qry_blck_pro_nstd_shll2,
+#     range_query = qry_blck_pro_nstd_add_json,
+#     type = "UNION",
+#     is_all = True
+#     )
