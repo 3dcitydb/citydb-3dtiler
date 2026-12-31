@@ -272,6 +272,24 @@ tile \
 2>&1 | tee shared/log_t018.txt
 ```
 
+### T019 - Tile with lod filter 
+
+```bash
+time python3 citydb-3dtiler.py \
+--db-host 172.17.0.2 --db-port 5432 \
+--db-name citydb-visualizer \
+--db-schema citydb \
+--db-username tester --db-password 123456 \
+--ignore-thematic-surfaces \
+--sql-filter "~namespace !=  'wtr' AND ~namespace != 'tun' AND ~namespace != 'luse' AND ~lod = '3'" \
+tile \
+-a selected \
+--selected-attributes "gen_町・丁目コード",bldg_usage \
+--style-mode property-based \
+--vertical-offset-from-csv \
+2>&1 | tee shared/log_t019.txt
+```
+
 <!-- ## T001
 
 python3 citydb-3dtiler.py \

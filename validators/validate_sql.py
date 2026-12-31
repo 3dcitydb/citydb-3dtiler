@@ -77,6 +77,7 @@ def validate_sql(value):
         "~geom": "gmdt.geometry",
         "~class": "oc.classname",
         "~namespace": "ns.alias",
+        "~lod": "pro_lod.val_lod"
     }
     new_value = value
 
@@ -95,6 +96,7 @@ def validate_sql(value):
         "st_contains",
         "st_dwithin",
         "like",
+        "between"
     ]
     if not any(op in new_value.lower() for op in operators):
         raise argparse.ArgumentTypeError(
