@@ -25,7 +25,13 @@ krnl_slct_nmsp_clmn = SelectElement(
         select_type = "field", 
         field = "alias",
         domain_alias = "ns",
-        range_alias = "ns")
+        range_alias = "namespace")
+
+krnl_slct_prpr_lod_clmn = SelectElement(
+        select_type = "field", 
+        field = "val_lod",
+        domain_alias = "pro_lod",
+        range_alias = "lod")
 
 
 krnl_selects = SelectElements(
@@ -33,6 +39,8 @@ krnl_selects = SelectElements(
     krnl_slct_objc_clmn,
     krnl_slct_clss_clmn,
     krnl_slct_nmsp_clmn,
+    krnl_slct_prpr_lod_clmn,
+    
     distinct_on = "gmdt.id" #,
     # Concatenated alternative for the classname and the namespace alias
     # SelectElement(
@@ -60,7 +68,12 @@ krnl_joins = JoinElements(
         join_type="left",
         table="namespace",
         range_alias="ns",
-        condition="oc.namespace_id = ns.id")
+        condition="oc.namespace_id = ns.id"),
+    JoinElement(
+        join_type="left",
+        table="property",
+        range_alias="pro_lod",
+        condition="pro_lod.val_geometry_id = gmdt.id AND pro_lod.datatype_id = 11 -- 11:GeometryProperty")
     )
 krnl_whrs_in = WhereElements(
     WhereElement(

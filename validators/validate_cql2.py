@@ -15,6 +15,7 @@ DIRECT_SQL_ATTRIBUTES = {
     "gmdt.geometry",
     "oc.classname",
     "ns.alias",
+    "pro_lod.val_lod"
 }
 
 VALUE_COLUMN_BY_TYPE = {
@@ -34,6 +35,7 @@ def replace_wildcards(expr):
         .replace("~geom", "gmdt.geometry")
         .replace("~class", "oc.classname")
         .replace("~namespace", "ns.alias")
+        .replace("~lod", "pro_lod.val_lod")
     )
 
 def parse_cql2(expr):
@@ -96,14 +98,14 @@ def has_geometry_types(expr):
     return visit(root)
 
 # NoteForMe : Why this function never used?
-def fix_geometries(expr):
-    pattern = r"\b(point|multipoint|linestring|multilinestring|polygon|multipolygon|geometrycollection)\s*\(([^)]+)\)"
-    def replace_geometry(match):
-        geom_type = match.group(1)
-        content = match.group(2)
-        return f"st_geomfromtext('{geom_type}({content})')"
-    result = re.sub(pattern, replace_geometry, expr, flags=re.IGNORECASE)
-    return result
+# def fix_geometries(expr):
+#     pattern = r"\b(point|multipoint|linestring|multilinestring|polygon|multipolygon|geometrycollection)\s*\(([^)]+)\)"
+#     def replace_geometry(match):
+#         geom_type = match.group(1)
+#         content = match.group(2)
+#         return f"st_geomfromtext('{geom_type}({content})')"
+#     result = re.sub(pattern, replace_geometry, expr, flags=re.IGNORECASE)
+#     return result
 
 def add_crs_to_query(expr, epsg_code):
     # Match st_geomfromtext('...') — capture the quoted content

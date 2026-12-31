@@ -16,7 +16,7 @@ def generate_tiles(args, table, geom_column, shaders_column, output_folder=None,
     mypass = os.environ.copy()
     mypass['PGPASSWORD']=args.db_password
     # print(args.style_mode)
-    attribute_columns_list = ["id","class"]
+    attribute_columns_list = ["id","namespace","class","lod"]
     # print("(i) Attributes : ", attributes)
     # Check if the attributes argument specified or not:
     if attributes is not None:

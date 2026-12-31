@@ -19,7 +19,7 @@ from instances.attributes import qry_blck_pro_shll_text, qry_blck_pro_shll_num, 
 from instances.nested_attributes import qry_blck_pro_nstd_shll1, qry_blck_pro_nstd_shll2, qry_blck_pro_nstd_add_text, qry_blck_pro_nstd_add_num, qry_blck_pro_nstd_add_date
 from database.pg_connection import create_materialized_view, index_materialized_view, get_query_results, run_sql
 from default_paths import get_base_path, get_shared_folder_path
-from validators.validate_cql2 import validate_cql2, has_spatial_operator, has_geometry_types, fix_geometries, add_crs_to_query, append_pro_value_to_sql
+from validators.validate_cql2 import validate_cql2, has_spatial_operator, has_geometry_types, add_crs_to_query, append_pro_value_to_sql #,fix_geometries
 from validators.validate_sql import validate_sql, append_pro_value_for_sql
 
 def selected_attributes_to_list(selected_attributes):
@@ -501,7 +501,7 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     mv_name = "mv_geometries"
 
     #Test the Query
-    # print("(i) Info : SQL Query : \n", query)
+    print("(i) Info : SQL Query : \n", query)
     
     crt_mv = create_materialized_view(mv_name, str(query))
     ind_mv = index_materialized_view(mv_name, 'geom')
@@ -512,7 +512,6 @@ def create_tileset(args, output_path=None, recommended_mft=None, whrs=None, attr
     # ADD A TOTAL FEATURE COUNT CONTROLLER HERE
     run_sql(args, ind_mv, name=f"index_materialized_view (function) for {mv_name}")
     # print("Attribute as String : ", attribute_as_string)
-    # generate_tiles(args, mv_name, 'geom', 'material_data', output_path, recommended_mft, attribute_as_string)
     generate_tiles(args, mv_name, 'geom', 'material_data', output_path, recommended_mft, attributes)
 
 def tile(args):
